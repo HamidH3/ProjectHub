@@ -29,6 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         role: user.role,
         canCreateProjects: user.canCreateProjects,
         canUseMeetingBot: user.canUseMeetingBot,
+        canUseCrm: user.canUseCrm,
       }}
       projects={projects}
       meetingsWaiting={meetingsWaiting}

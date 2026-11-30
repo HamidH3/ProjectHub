@@ -67,7 +67,7 @@ function showDesktop(title: string, body: string, href: string, tag: string, go:
   }
 }
 
-export function ActivityProvider({ meId, initial, children }: { meId: string; initial: Counts; children: React.ReactNode }) {
+export function ActivityProvider({ meId, crm = false, initial, children }: { meId: string; crm?: boolean; initial: Counts; children: React.ReactNode }) {
   const supabase = useMemo(() => createClient(), []);
   const messenger = useMemo(() => new Messenger(supabase, meId), [supabase, meId]);
   const router = useRouter();
@@ -98,7 +98,7 @@ export function ActivityProvider({ meId, initial, children }: { meId: string; in
       } else if (next.notifications > 0) {
         const { data: fresh } = await supabase
           .from("notifications")
-          .select("id, kind, actor_id, project_id, task_id, conversation_id, message_id, title, created_at, read_at")
+          .select("id, kind, actor_id, project_id, task_id, conversation_id, message_id, crm_type, crm_id, title, created_at, read_at")
           .is("read_at", null)
           .gt("created_at", since.current)
           .order("created_at", { ascending: true })
@@ -123,7 +123,7 @@ export function ActivityProvider({ meId, initial, children }: { meId: string; in
               id: `notification-${n.id}`,
               duration: 8000,
               action: {
-                label: n.kind.startsWith("task") ? "Open to-do" : "Open",
+                label: n.kind.startsWith("task") ? "Open to-do" : n.kind.startsWith("crm_") ? "Open in CRM" : "Open",
                 onClick: () => {
                   read();
                   router.push(href);
@@ -213,6 +213,23 @@ export function ActivityProvider({ meId, initial, children }: { meId: string; in
       window.clearInterval(timer);
     };
   }, [messenger]);
+
+  // CRM reminders (activities and next actions due, retainer reviews): made
+  // when you use the app, each sent once, so no scheduled job is needed.
+  useEffect(() => {
+    if (!crm) return;
+    const remind = async () => {
+      if (document.hidden) return;
+      const { data } = await supabase.rpc("crm_remind_me");
+      if (data) activityChanged();
+    };
+    const first = window.setTimeout(() => void remind(), 2000);
+    const timer = window.setInterval(() => void remind(), 5 * 60_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, [crm, supabase]);
 
   const refresh = useCallback(() => activityChanged(), []);
   const value = useMemo(() => ({ counts, refresh }), [counts, refresh]);

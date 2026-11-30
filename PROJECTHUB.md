@@ -9,7 +9,7 @@
 
 The owner's own accounts, addresses and project refs are kept in `OWNER-NOTES.md` (owner only;
 left out of copies handed to anyone else). **Setting it up from scratch? Start with README.md.**
-Last updated: 30 November 2026 (encrypted Messages and Notifications).
+Last updated: 30 November 2026 (the company CRM).
 
 ---
 
@@ -99,6 +99,9 @@ A private, invite-only web app for keeping every project in one place:
   @mentions, being added to a group. Sidebar badges (Messages and Notifications, every 15 s),
   pop-ups with **Open to-do** (opens `/projects/<p>/tasks?task=<id>` with that to-do's window
   open), optional desktop alerts, and a Notifications page (filters, mark read, clear).
+- **CRM** (company-wide; admins, and members an admin switches "CRM" on for): accounts, contacts,
+  a drag-and-drop sales pipeline, activities, delivery, issues and reports, an Excel tracker import,
+  links to projects, Messages, notifications and Outlook. See section 18 and docs/CRM.md.
 - **Search everything** (Ctrl+K or "/"): projects, notes (with highlighted snippets), to-dos,
   meetings and files.
 - **Security**: invite-only, 2FA (authenticator app) required for admins, database-level access
@@ -186,7 +189,7 @@ projecthub/
 ├─ vitest.config.mts, tests/unit/*.test.ts   ← automated tests
 ├─ .github/workflows/checks.yml ← GitHub runs the checks on every push
 ├─ supabase/
-│  ├─ migrations/               ← the 25 database changes, applied in order
+│  ├─ migrations/               ← the 26 database changes, applied in order
 │  └─ tests/security-check.sql  ← paste into Supabase SQL Editor to test the rules
 └─ src/
    ├─ proxy.ts                  ← runs before every page: refreshes the login, sends logged-out people to /login
@@ -201,7 +204,7 @@ projecthub/
    │  ├─ auth/signout/          ← signs out removed accounts
    │  └─ (app)/                 ← logged-in area (loading.tsx files show placeholders instantly)
    │     ├─ page.tsx            ← home (cards + sticky notes)
-   │     ├─ calendar/, people/, settings/, recorder/ (meeting recorder), messages/, notifications/
+   │     ├─ calendar/, people/, settings/, recorder/ (meeting recorder), messages/, notifications/, crm/
    │     └─ projects/[projectId]/  ← overview, notes, tasks, calendar, files (+ [fileId] open/download route), members
    ├─ actions/                  ← server actions: auth.ts, projects.ts, members.ts, oauth.ts, meetings.ts
    ├─ components/               ← auth, calendar, files, home, layout, messages, notes, notifications, outlook, people, projects, search, settings, tasks, ui
@@ -279,7 +282,7 @@ $b = New-Object byte[] 48; [System.Security.Cryptography.RandomNumberGenerator]:
 | Task | Command |
 |---|---|
 | Run locally (uses **dev** database) | `npm run dev` → http://localhost:3000 |
-| All automated checks | `npm run check` (types + lint + 209 tests) |
+| All automated checks | `npm run check` (types + lint + 231 tests) |
 | Tests only / re-run on save | `npm test` / `npm run test:watch` |
 | Apply database changes to the **linked** project | `npx supabase db push --remote` (**always `--remote`**) |
 | See which migrations are applied | `npx supabase migration list --remote` |
@@ -389,7 +392,7 @@ one version); Vitest needing `@types/node@22`.
 
 ## 9. Database
 
-25 migrations in `supabase/migrations/`, applied in order:
+26 migrations in `supabase/migrations/`, applied in order:
 
 1. `20261111220000_schema.sql`: tables, enums, triggers (new user → profile; role and projects from the invitation)
 2. `20261111220100_security.sql`: RLS on everything, 2FA rule, logged-out lockout, rate-limit function
@@ -452,12 +455,20 @@ one version); Vitest needing `@types/node@22`.
     in the chat list and the chat); `chat_list()` returns who added you and puts new chats on top;
     `keys_to_share()` lists chat keys (all versions) your chats' members are missing, so every
     unlocked browser shares them in the background and newcomers can read the whole history
+26. `20261204120000_crm.sql`: the CRM (section 18): `profiles.can_use_crm`, `crm_*` tables and
+    enums (the tracker's exact dropdowns), RLS for CRM users only, history/notification/rules
+    triggers, contact erasure, `crm_dashboard`, `crm_report`, `crm_import`, `crm_remind_me`,
+    `crm_similar_accounts`, `crm_project_customers`; notifications get `crm_type`, `crm_id`,
+    `dedupe_key`; CRM users can message each other
 
 **Tables**: `profiles`, `projects`, `project_members`, `notes`, `tasks`, `meetings`, `files`,
 `folders`, `invitations`, `activity_logs`, `project_views`, `app_settings`, `rate_limits`,
 `meeting_recordings`, `hidden_note_writers`, `calendar_connections`, `outlook_events`,
 `user_keys`, `key_backups`, `conversations`, `conversation_members`, `conversation_key_versions`,
-`conversation_keys`, `messages`, `message_reactions`, `notifications`.
+`conversation_keys`, `messages`, `message_reactions`, `notifications`, and the CRM's `crm_accounts`,
+`crm_contacts`, `crm_opportunities`, `crm_opportunity_contacts`, `crm_activities`, `crm_deliveries`,
+`crm_issues`, `crm_account_projects`, `crm_opportunity_projects`, `crm_delivery_projects`,
+`crm_discussions`, `crm_email_links`, `crm_history`.
 **View**: `file_overview` (every file with project, folder path, real name, size, uploader:
 open it in Supabase's Table Editor). **Function**: `search_everything(query, limit)`.
 
@@ -615,14 +626,18 @@ All built 6–13 November 2026 with Claude, step by step:
 18. End-to-end encrypted Messages (chats, groups, project chats, files, mentions, reactions,
     to-dos from messages, security codes) and Notifications (to-dos given/finished, mentions,
     groups; badges, pop-ups, desktop alerts; links open the to-do)
+19. Company CRM: accounts, contacts, pipeline board, activities, delivery, issues, reports,
+    Excel tracker import, project/Messages/notification/Outlook links
 
-Now: 25 database changes, 209 automated tests, the database security check, and browser runs
+Now: 26 database changes, 231 automated tests, the database security check, and browser runs
 against the practice database: connector (38 steps), meeting recorder (56 + 4 retry), notes after
 switching tabs (23), permissions (29), project creators (16), live notes/download/expand (29),
 pictures/layout/right-click/double-click/hiding (40), Outlook calendar (46, against stand-ins for
 Microsoft; real Microsoft sign-in still needs trying on the live site), Tasks board (36),
 Messages and notifications with four people in separate browsers (72), project chats reaching
-everyone (9), newcomers reading the whole history (13).
+everyone (9), newcomers reading the whole history (13), the CRM (65: access, import, accounts,
+duplicates, projects, activities, notifications, reminders, board by mouse and keyboard, lost/won,
+stale, Discuss, issues, reports, erasure, phones).
 
 ---
 
@@ -773,3 +788,38 @@ for a minute, end it, and pick a project when asked.
 - New kinds of notification: add the kind to the check constraint and a trigger (never let browsers
   insert), then `notificationHref` / `notificationAction` in `lib/notification-links.ts`.
 
+---
+
+## 18. CRM
+
+Full guide for users: `docs/CRM.md`.
+
+**Where things are**
+- Pages: `app/(app)/crm/` (`page.tsx` overview, `accounts`, `contacts`, `opportunities` (board and
+  `?view=list`), `activities` (`?open=<id>` opens one), `delivery`, `issues` (`?open=<id>` shows one
+  with its history), `reports`, `import`). `layout.tsx` calls `requireCrm()` (404 without access).
+- Server loading: `lib/crm/data.ts` (paged, filtered in the database). Browser saving:
+  `lib/crm/client.ts`. Pure logic (tested): `lib/crm/options.ts` (dropdowns, stale rules),
+  `values.ts` (one-off/recurring, reading "£2,500 one-off + £250/month"), `import.ts` (the workbook),
+  `history.ts` (timeline wording).
+- UI: `components/crm/` — `crm-provider` (add/edit windows, delete confirmation, "deal won" prompt,
+  duplicate warnings), `record-form`, `record-parts` (Discuss, Message owner, Email, Link an email,
+  project links, activity ticks, archive), `sections` (timeline, activities, emails, meetings),
+  `pipeline-board` (dnd-kit), `import-wizard`, `charts` (no chart library), `controls` (filters in
+  the address), `ui`.
+- Elsewhere: sidebar link and the CRM switch on the People page (`permission-switches.tsx`);
+  project Overview "Customers" box (`crm_project_customers`); `notification-links.ts` (crm_* kinds);
+  `ActivityProvider` calls `crm_remind_me()` every 5 minutes for CRM users; the Messages composer
+  picks up `sessionStorage["ph:draft:<chatId>"]` (left by Discuss).
+
+**Rules worth keeping**
+- Access is `private.crm_user()` in every CRM policy (admin or `can_use_crm`, plus the 2FA rule).
+  Never show CRM data from a page that doesn't call `requireCrm()`, and never use the secret key for it.
+- Dropdowns are Postgres enums with the tracker's exact labels; changing one is a migration.
+- History is written by the `crm_log` trigger only; contact deletion erases the contact from history.
+- Reminders are lazy (made when someone uses the app) and deduplicated by `dedupe_key`; there is no
+  cron job, on purpose (free plans).
+- Outlook: the CRM only uses the calendar connection people already made, `mailto:` / Outlook web
+  compose links, and hand-pasted email links. It never asks Microsoft for mail permissions.
+- Vercel Hobby is non-commercial: company CRM use needs Vercel Pro or self-hosting (the owner's
+  decision; nothing was changed).

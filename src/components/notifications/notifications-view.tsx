@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AtSign, Bell, BellOff, CheckCheck, CircleCheck, ListTodo, MoreHorizontal, Trash2, Users } from "lucide-react";
+import { AlertTriangle, AtSign, Bell, BellOff, Briefcase, CalendarClock, CheckCheck, CircleCheck, ListTodo, MoreHorizontal, Trash2, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { dayGroup, notificationAction, notificationHref, notificationJoiner } from "@/lib/notification-links";
@@ -16,12 +16,13 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { activityChanged, desktopAlertsOn, setDesktopAlerts, useActivity } from "@/components/notifications/activity-context";
 
-type Filter = "all" | "unread" | "tasks" | "chat";
+type Filter = "all" | "unread" | "tasks" | "chat" | "crm";
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "unread", label: "Unread" },
   { id: "tasks", label: "To-dos" },
   { id: "chat", label: "Mentions & chats" },
+  { id: "crm", label: "CRM" },
 ];
 
 function KindIcon({ kind }: { kind: string }) {
@@ -29,6 +30,9 @@ function KindIcon({ kind }: { kind: string }) {
   if (kind === "task_assigned") return <ListTodo className={cls} />;
   if (kind === "task_done") return <CircleCheck className={cls} />;
   if (kind === "mention") return <AtSign className={cls} />;
+  if (kind === "crm_due" || kind === "crm_review") return <CalendarClock className={cls} />;
+  if (kind === "crm_issue") return <AlertTriangle className={cls} />;
+  if (kind.startsWith("crm_")) return <Briefcase className={cls} />;
   return <Users className={cls} />;
 }
 
@@ -63,7 +67,7 @@ export function NotificationsView({ initial, timezone }: { initial: Notification
   }, [counts.notifications, router]);
 
   const shown = items.filter((n) =>
-    filter === "unread" ? !n.read_at : filter === "tasks" ? n.kind.startsWith("task") : filter === "chat" ? !n.kind.startsWith("task") : true,
+    filter === "unread" ? !n.read_at : filter === "tasks" ? n.kind.startsWith("task") : filter === "chat" ? !n.kind.startsWith("task") && !n.kind.startsWith("crm_") : filter === "crm" ? n.kind.startsWith("crm_") : true,
   );
   const now = new Date();
   const groups: { day: string; items: NotificationItem[] }[] = [];
@@ -145,7 +149,7 @@ export function NotificationsView({ initial, timezone }: { initial: Notification
       <p className="mt-2 text-sm text-muted-foreground">To-dos given to you, to-dos you set that are finished, @mentions and group chats you&apos;re added to.</p>
 
       <div role="group" aria-label="Show" className="mt-5 flex flex-wrap gap-1.5">
-        {FILTERS.map((f) => (
+        {FILTERS.filter((f) => f.id !== "crm" || items.some((n) => n.kind.startsWith("crm_"))).map((f) => (
           <button
             key={f.id}
             type="button"
@@ -178,14 +182,14 @@ export function NotificationsView({ initial, timezone }: { initial: Notification
                     aria-hidden
                     className={cn(
                       "mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full",
-                      n.kind === "task_done" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-primary/15 text-primary",
+                      n.kind === "task_done" || n.kind === "crm_handoff" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : n.kind === "crm_issue" ? "bg-red-500/15 text-red-600 dark:text-red-400" : "bg-primary/15 text-primary",
                     )}
                   >
                     <KindIcon kind={n.kind} />
                   </span>
                   <button type="button" onClick={() => open(n)} className="min-w-0 flex-1 text-left outline-none focus-visible:underline">
                     <span className="block text-sm">
-                      <span className={cn(!n.read_at && "font-semibold")}>{notificationAction(n.kind, n.actor)}</span>
+                      <span className={cn(!n.read_at && "font-semibold")}>{notificationAction(n.kind, n.actor, n.crm_type)}</span>
                       {notificationJoiner(n.kind)}
                       <span className="font-medium">{n.title}</span>
                     </span>
@@ -198,7 +202,7 @@ export function NotificationsView({ initial, timezone }: { initial: Notification
                       <time dateTime={n.created_at} suppressHydrationWarning>
                         {new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit" }).format(new Date(n.created_at))}
                       </time>
-                      <span className="text-primary">{n.kind.startsWith("task") ? "Open to-do →" : "Open chat →"}</span>
+                      <span className="text-primary">{n.kind.startsWith("task") ? "Open to-do →" : n.kind.startsWith("crm_") ? "Open in CRM →" : "Open chat →"}</span>
                     </span>
                   </button>
                   {!n.read_at && <span aria-label="Unread" className="mt-2 size-2 shrink-0 rounded-full bg-primary" />}

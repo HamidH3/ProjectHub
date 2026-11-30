@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { getProject, getProjectOverview } from "@/lib/projects";
 import { formatDate } from "@/lib/dates";
 import { PROJECT_STATUSES, type ProjectStatus } from "@/lib/project-colors";
+import Link from "next/link";
+import { getCurrentUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({ params }: PageProps<"/projects/[projectId]">): Promise<Metadata> {
   const { projectId } = await params;
@@ -22,7 +25,14 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 export default async function ProjectOverviewPage({ params }: PageProps<"/projects/[projectId]">) {
   const { projectId } = await params;
   const project = await getProject(projectId);
-  const overview = await getProjectOverview(project.id);
+  const [overview, user] = await Promise.all([getProjectOverview(project.id), getCurrentUser()]);
+  // Customers in the CRM linked to this project (only for people with CRM access).
+  let customers: { account_id: string; name: string; status: string; open_deals: number; active_deliveries: number; open_issues: number }[] | null = null;
+  if (user.canUseCrm) {
+    const supabase = await createClient();
+    const { data } = await supabase.rpc("crm_project_customers", { p_project: project.id });
+    customers = data ?? [];
+  }
   const total = overview.openTasks + overview.doneTasks;
   const percent = total ? Math.round((overview.doneTasks / total) * 100) : 0;
 
@@ -81,6 +91,31 @@ export default async function ProjectOverviewPage({ params }: PageProps<"/projec
             </div>
           </dl>
         </section>
+
+        {customers && (
+          <section aria-labelledby="customers-heading" className="rounded-xl border border-border bg-card p-5">
+            <h2 id="customers-heading" className="font-medium">
+              Customers
+            </h2>
+            {customers.length ? (
+              <ul className="mt-4 space-y-3 text-sm">
+                {customers.map((c) => (
+                  <li key={c.account_id}>
+                    <Link href={`/crm/accounts/${c.account_id}`} className="font-medium hover:underline">
+                      {c.name}
+                    </Link>{" "}
+                    <span className="text-xs text-muted-foreground">{c.status}</span>
+                    <p className="text-xs text-muted-foreground">
+                      {[c.open_deals && `${c.open_deals} open ${c.open_deals === 1 ? "deal" : "deals"}`, c.active_deliveries && `${c.active_deliveries} in delivery`, c.open_issues && `${c.open_issues} open ${c.open_issues === 1 ? "issue" : "issues"}`].filter(Boolean).join(" · ") || "Nothing open"}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">No CRM account is linked. Link this project from an account, deal or delivery in the CRM.</p>
+            )}
+          </section>
+        )}
 
         <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="font-medium">Collaborators</h2>

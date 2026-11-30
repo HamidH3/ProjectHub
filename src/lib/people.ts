@@ -20,6 +20,7 @@ export type Person = {
   setUp: boolean; // false = opened an invite (or a link checker did) but never chose a username
   canCreateProjects: boolean; // switched on by an admin (admins can always)
   canUseMeetingBot: boolean;
+  canUseCrm: boolean;
 };
 
 export type PendingInvite = {
@@ -40,7 +41,7 @@ export async function getPeople() {
   const [profiles, members, invites, users] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, username, full_name, role, created_at, must_change_password, can_create_projects, can_use_meeting_bot"),
+      .select("id, username, full_name, role, created_at, must_change_password, can_create_projects, can_use_meeting_bot, can_use_crm"),
     supabase.from("project_members").select("project_id, user_id"),
     supabase
       .from("invitations")
@@ -79,6 +80,7 @@ export async function getPeople() {
         setUp: Boolean(p.username) && !p.must_change_password,
         canCreateProjects: p.can_create_projects,
         canUseMeetingBot: p.can_use_meeting_bot,
+        canUseCrm: p.can_use_crm,
       };
     })
     .sort((a, b) => (a.role === b.role ? a.name.localeCompare(b.name) : a.role === "admin" ? -1 : 1));

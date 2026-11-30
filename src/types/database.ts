@@ -342,6 +342,947 @@ export type Database = {
           },
         ]
       }
+      crm_account_projects: {
+        Row: {
+          account_id: string
+          created_at: string
+          created_by: string | null
+          project_id: string
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          created_by?: string | null
+          project_id: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          created_by?: string | null
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_account_projects_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "crm_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_account_projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_account_projects_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_accounts: {
+        Row: {
+          address: string | null
+          archived_at: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          id: string
+          last_interaction_at: string | null
+          name: string
+          name_key: string | null
+          notes: string | null
+          owner_id: string | null
+          phone: string | null
+          status: Database["public"]["Enums"]["crm_account_status"]
+          updated_at: string
+          vertical: Database["public"]["Enums"]["crm_vertical"] | null
+          website: string | null
+        }
+        Insert: {
+          address?: string | null
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          last_interaction_at?: string | null
+          name: string
+          name_key?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          status?: Database["public"]["Enums"]["crm_account_status"]
+          updated_at?: string
+          vertical?: Database["public"]["Enums"]["crm_vertical"] | null
+          website?: string | null
+        }
+        Update: {
+          address?: string | null
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          last_interaction_at?: string | null
+          name?: string
+          name_key?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          status?: Database["public"]["Enums"]["crm_account_status"]
+          updated_at?: string
+          vertical?: Database["public"]["Enums"]["crm_vertical"] | null
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_accounts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_accounts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_activities: {
+        Row: {
+          account_id: string | null
+          assigned_to: string | null
+          completed_at: string | null
+          contact_id: string | null
+          created_at: string
+          created_by: string | null
+          delivery_id: string | null
+          description: string | null
+          due_date: string | null
+          due_time: string | null
+          id: string
+          issue_id: string | null
+          opportunity_id: string | null
+          status: Database["public"]["Enums"]["crm_activity_status"]
+          title: string
+          type: Database["public"]["Enums"]["crm_activity_type"]
+          updated_at: string
+        }
+        Insert: {
+          account_id?: string | null
+          assigned_to?: string | null
+          completed_at?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          delivery_id?: string | null
+          description?: string | null
+          due_date?: string | null
+          due_time?: string | null
+          id?: string
+          issue_id?: string | null
+          opportunity_id?: string | null
+          status?: Database["public"]["Enums"]["crm_activity_status"]
+          title: string
+          type?: Database["public"]["Enums"]["crm_activity_type"]
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string | null
+          assigned_to?: string | null
+          completed_at?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          delivery_id?: string | null
+          description?: string | null
+          due_date?: string | null
+          due_time?: string | null
+          id?: string
+          issue_id?: string | null
+          opportunity_id?: string | null
+          status?: Database["public"]["Enums"]["crm_activity_status"]
+          title?: string
+          type?: Database["public"]["Enums"]["crm_activity_type"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_activities_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "crm_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_activities_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_activities_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "crm_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_activities_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_activities_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "crm_deliveries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_activities_issue_id_fkey"
+            columns: ["issue_id"]
+            isOneToOne: false
+            referencedRelation: "crm_issues"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_activities_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "crm_opportunities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_contacts: {
+        Row: {
+          account_id: string | null
+          created_at: string
+          created_by: string | null
+          decision_maker: boolean
+          email: string | null
+          first_name: string
+          id: string
+          job_title: string | null
+          last_interaction_at: string | null
+          last_name: string
+          notes: string | null
+          owner_id: string | null
+          phone: string | null
+          role: string | null
+          updated_at: string
+        }
+        Insert: {
+          account_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decision_maker?: boolean
+          email?: string | null
+          first_name?: string
+          id?: string
+          job_title?: string | null
+          last_interaction_at?: string | null
+          last_name?: string
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          role?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decision_maker?: boolean
+          email?: string | null
+          first_name?: string
+          id?: string
+          job_title?: string | null
+          last_interaction_at?: string | null
+          last_name?: string
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          role?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_contacts_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "crm_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_contacts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_contacts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_deliveries: {
+        Row: {
+          account_id: string
+          completed_at: string | null
+          confirmed_lead_time: string | null
+          created_at: string
+          created_by: string | null
+          distributor: Database["public"]["Enums"]["crm_distributor"] | null
+          engagement_type: Database["public"]["Enums"]["crm_engagement"] | null
+          handoff_date: string | null
+          id: string
+          install_date: string | null
+          installer: string | null
+          kickoff_date: string | null
+          notes: string | null
+          opportunity_id: string | null
+          order_date: string | null
+          owner_id: string | null
+          proposal_template_ver: string | null
+          retainer_review_date: string | null
+          sow_template_ver: string | null
+          stage: Database["public"]["Enums"]["crm_delivery_stage"]
+          updated_at: string
+          warranty_commissioned:
+            | Database["public"]["Enums"]["crm_yes_no"]
+            | null
+        }
+        Insert: {
+          account_id: string
+          completed_at?: string | null
+          confirmed_lead_time?: string | null
+          created_at?: string
+          created_by?: string | null
+          distributor?: Database["public"]["Enums"]["crm_distributor"] | null
+          engagement_type?: Database["public"]["Enums"]["crm_engagement"] | null
+          handoff_date?: string | null
+          id?: string
+          install_date?: string | null
+          installer?: string | null
+          kickoff_date?: string | null
+          notes?: string | null
+          opportunity_id?: string | null
+          order_date?: string | null
+          owner_id?: string | null
+          proposal_template_ver?: string | null
+          retainer_review_date?: string | null
+          sow_template_ver?: string | null
+          stage?: Database["public"]["Enums"]["crm_delivery_stage"]
+          updated_at?: string
+          warranty_commissioned?:
+            | Database["public"]["Enums"]["crm_yes_no"]
+            | null
+        }
+        Update: {
+          account_id?: string
+          completed_at?: string | null
+          confirmed_lead_time?: string | null
+          created_at?: string
+          created_by?: string | null
+          distributor?: Database["public"]["Enums"]["crm_distributor"] | null
+          engagement_type?: Database["public"]["Enums"]["crm_engagement"] | null
+          handoff_date?: string | null
+          id?: string
+          install_date?: string | null
+          installer?: string | null
+          kickoff_date?: string | null
+          notes?: string | null
+          opportunity_id?: string | null
+          order_date?: string | null
+          owner_id?: string | null
+          proposal_template_ver?: string | null
+          retainer_review_date?: string | null
+          sow_template_ver?: string | null
+          stage?: Database["public"]["Enums"]["crm_delivery_stage"]
+          updated_at?: string
+          warranty_commissioned?:
+            | Database["public"]["Enums"]["crm_yes_no"]
+            | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_deliveries_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "crm_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_deliveries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_deliveries_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: true
+            referencedRelation: "crm_opportunities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_deliveries_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_delivery_projects: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          delivery_id: string
+          project_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          delivery_id: string
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          delivery_id?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_delivery_projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_delivery_projects_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "crm_deliveries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_delivery_projects_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_discussions: {
+        Row: {
+          account_id: string | null
+          conversation_id: string
+          created_at: string
+          created_by: string | null
+          delivery_id: string | null
+          id: string
+          issue_id: string | null
+          opportunity_id: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          conversation_id: string
+          created_at?: string
+          created_by?: string | null
+          delivery_id?: string | null
+          id?: string
+          issue_id?: string | null
+          opportunity_id?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          conversation_id?: string
+          created_at?: string
+          created_by?: string | null
+          delivery_id?: string | null
+          id?: string
+          issue_id?: string | null
+          opportunity_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_discussions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "crm_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_discussions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_discussions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_discussions_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "crm_deliveries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_discussions_issue_id_fkey"
+            columns: ["issue_id"]
+            isOneToOne: false
+            referencedRelation: "crm_issues"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_discussions_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "crm_opportunities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_email_links: {
+        Row: {
+          account_id: string | null
+          contact_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          message_id: string
+          opportunity_id: string | null
+          sender: string | null
+          sent_at: string | null
+          subject: string | null
+          web_link: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          message_id: string
+          opportunity_id?: string | null
+          sender?: string | null
+          sent_at?: string | null
+          subject?: string | null
+          web_link?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          message_id?: string
+          opportunity_id?: string | null
+          sender?: string | null
+          sent_at?: string | null
+          subject?: string | null
+          web_link?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_email_links_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "crm_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_email_links_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "crm_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_email_links_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_email_links_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "crm_opportunities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_history: {
+        Row: {
+          account_id: string | null
+          action: string
+          actor_id: string | null
+          changes: Json | null
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: number
+          label: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          action: string
+          actor_id?: string | null
+          changes?: Json | null
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: never
+          label?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          action?: string
+          actor_id?: string | null
+          changes?: Json | null
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: never
+          label?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_history_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "crm_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_history_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_issues: {
+        Row: {
+          account_id: string
+          assigned_to: string | null
+          created_at: string
+          created_by: string | null
+          delivery_id: string | null
+          description: string
+          id: string
+          logged_on: string
+          opportunity_id: string | null
+          project_id: string | null
+          resolution_notes: string | null
+          resolved_on: string | null
+          severity: Database["public"]["Enums"]["crm_severity"]
+          source: Database["public"]["Enums"]["crm_issue_source"] | null
+          status: Database["public"]["Enums"]["crm_issue_status"]
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string | null
+          delivery_id?: string | null
+          description: string
+          id?: string
+          logged_on?: string
+          opportunity_id?: string | null
+          project_id?: string | null
+          resolution_notes?: string | null
+          resolved_on?: string | null
+          severity?: Database["public"]["Enums"]["crm_severity"]
+          source?: Database["public"]["Enums"]["crm_issue_source"] | null
+          status?: Database["public"]["Enums"]["crm_issue_status"]
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string | null
+          delivery_id?: string | null
+          description?: string
+          id?: string
+          logged_on?: string
+          opportunity_id?: string | null
+          project_id?: string | null
+          resolution_notes?: string | null
+          resolved_on?: string | null
+          severity?: Database["public"]["Enums"]["crm_severity"]
+          source?: Database["public"]["Enums"]["crm_issue_source"] | null
+          status?: Database["public"]["Enums"]["crm_issue_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_issues_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "crm_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_issues_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_issues_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_issues_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "crm_deliveries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_issues_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "crm_opportunities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_issues_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_opportunities: {
+        Row: {
+          account_id: string
+          close_reason: Database["public"]["Enums"]["crm_close_reason"] | null
+          closed_at: string | null
+          created_at: string
+          created_by: string | null
+          entered_on: string
+          est_value: number | null
+          expected_close_date: string | null
+          id: string
+          next_action: string | null
+          next_action_date: string | null
+          notes: string | null
+          one_off_value: number | null
+          owner_id: string | null
+          qualification: Database["public"]["Enums"]["crm_qualification"] | null
+          recurring_period: Database["public"]["Enums"]["crm_period"] | null
+          recurring_term_months: number | null
+          recurring_value: number | null
+          source: Database["public"]["Enums"]["crm_source"] | null
+          stage: Database["public"]["Enums"]["crm_stage"]
+          stage_changed_at: string
+          title: string | null
+          updated_at: string
+          value_note: string | null
+          vertical: Database["public"]["Enums"]["crm_vertical"] | null
+          wedge_fit: Database["public"]["Enums"]["crm_wedge"] | null
+        }
+        Insert: {
+          account_id: string
+          close_reason?: Database["public"]["Enums"]["crm_close_reason"] | null
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          entered_on?: string
+          est_value?: number | null
+          expected_close_date?: string | null
+          id?: string
+          next_action?: string | null
+          next_action_date?: string | null
+          notes?: string | null
+          one_off_value?: number | null
+          owner_id?: string | null
+          qualification?:
+            | Database["public"]["Enums"]["crm_qualification"]
+            | null
+          recurring_period?: Database["public"]["Enums"]["crm_period"] | null
+          recurring_term_months?: number | null
+          recurring_value?: number | null
+          source?: Database["public"]["Enums"]["crm_source"] | null
+          stage?: Database["public"]["Enums"]["crm_stage"]
+          stage_changed_at?: string
+          title?: string | null
+          updated_at?: string
+          value_note?: string | null
+          vertical?: Database["public"]["Enums"]["crm_vertical"] | null
+          wedge_fit?: Database["public"]["Enums"]["crm_wedge"] | null
+        }
+        Update: {
+          account_id?: string
+          close_reason?: Database["public"]["Enums"]["crm_close_reason"] | null
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          entered_on?: string
+          est_value?: number | null
+          expected_close_date?: string | null
+          id?: string
+          next_action?: string | null
+          next_action_date?: string | null
+          notes?: string | null
+          one_off_value?: number | null
+          owner_id?: string | null
+          qualification?:
+            | Database["public"]["Enums"]["crm_qualification"]
+            | null
+          recurring_period?: Database["public"]["Enums"]["crm_period"] | null
+          recurring_term_months?: number | null
+          recurring_value?: number | null
+          source?: Database["public"]["Enums"]["crm_source"] | null
+          stage?: Database["public"]["Enums"]["crm_stage"]
+          stage_changed_at?: string
+          title?: string | null
+          updated_at?: string
+          value_note?: string | null
+          vertical?: Database["public"]["Enums"]["crm_vertical"] | null
+          wedge_fit?: Database["public"]["Enums"]["crm_wedge"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_opportunities_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "crm_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_opportunities_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_opportunities_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_opportunity_contacts: {
+        Row: {
+          contact_id: string
+          is_primary: boolean
+          opportunity_id: string
+        }
+        Insert: {
+          contact_id: string
+          is_primary?: boolean
+          opportunity_id: string
+        }
+        Update: {
+          contact_id?: string
+          is_primary?: boolean
+          opportunity_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_opportunity_contacts_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "crm_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_opportunity_contacts_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "crm_opportunities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_opportunity_projects: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          opportunity_id: string
+          project_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          opportunity_id: string
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          opportunity_id?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_opportunity_projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_opportunity_projects_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "crm_opportunities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_opportunity_projects_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       files: {
         Row: {
           created_at: string
@@ -944,6 +1885,9 @@ export type Database = {
           actor_id: string | null
           conversation_id: string | null
           created_at: string
+          crm_id: string | null
+          crm_type: string | null
+          dedupe_key: string | null
           id: string
           kind: string
           message_id: string | null
@@ -957,6 +1901,9 @@ export type Database = {
           actor_id?: string | null
           conversation_id?: string | null
           created_at?: string
+          crm_id?: string | null
+          crm_type?: string | null
+          dedupe_key?: string | null
           id?: string
           kind: string
           message_id?: string | null
@@ -970,6 +1917,9 @@ export type Database = {
           actor_id?: string | null
           conversation_id?: string | null
           created_at?: string
+          crm_id?: string | null
+          crm_type?: string | null
+          dedupe_key?: string | null
           id?: string
           kind?: string
           message_id?: string | null
@@ -1101,6 +2051,7 @@ export type Database = {
         Row: {
           avatar_path: string | null
           can_create_projects: boolean
+          can_use_crm: boolean
           can_use_meeting_bot: boolean
           created_at: string
           full_name: string | null
@@ -1114,6 +2065,7 @@ export type Database = {
         Insert: {
           avatar_path?: string | null
           can_create_projects?: boolean
+          can_use_crm?: boolean
           can_use_meeting_bot?: boolean
           created_at?: string
           full_name?: string | null
@@ -1127,6 +2079,7 @@ export type Database = {
         Update: {
           avatar_path?: string | null
           can_create_projects?: boolean
+          can_use_crm?: boolean
           can_use_meeting_bot?: boolean
           created_at?: string
           full_name?: string | null
@@ -1463,6 +2416,39 @@ export type Database = {
         Args: { p_members: string[]; p_title: string }
         Returns: string
       }
+      crm_dashboard: { Args: never; Returns: Json }
+      crm_import: { Args: { p_data: Json }; Returns: Json }
+      crm_name_key: { Args: { p_name: string }; Returns: string }
+      crm_project_customers: {
+        Args: { p_project: string }
+        Returns: {
+          account_id: string
+          active_deliveries: number
+          name: string
+          open_deals: number
+          open_issues: number
+          status: Database["public"]["Enums"]["crm_account_status"]
+        }[]
+      }
+      crm_remind_me: { Args: never; Returns: number }
+      crm_report: {
+        Args: {
+          p_account?: string
+          p_from?: string
+          p_owner?: string
+          p_to?: string
+        }
+        Returns: Json
+      }
+      crm_similar_accounts: {
+        Args: { p_name: string }
+        Returns: {
+          archived: boolean
+          id: string
+          name: string
+          status: Database["public"]["Enums"]["crm_account_status"]
+        }[]
+      }
       file_recording_note: { Args: { p_recording_id: string }; Returns: string }
       forget_connector_approvals: {
         Args: { p_client_ids: string[]; p_user_id: string }
@@ -1532,6 +2518,79 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "member"
+      crm_account_status:
+        | "Prospect"
+        | "Active Customer"
+        | "Former Customer"
+        | "Inactive"
+      crm_activity_status: "Pending" | "Completed" | "Cancelled"
+      crm_activity_type:
+        | "Call"
+        | "Meeting"
+        | "Email"
+        | "Follow-up"
+        | "Task"
+        | "Internal discussion"
+        | "Other"
+      crm_close_reason:
+        | "Price"
+        | "Timing"
+        | "Competitor"
+        | "No Budget"
+        | "No Decision Maker"
+        | "Scope Mismatch"
+        | "Other"
+      crm_delivery_stage:
+        | "Onboarding"
+        | "Execution"
+        | "Review"
+        | "Complete"
+        | "Steady-State (Retainer)"
+      crm_distributor: "Comstor" | "Exclusive Networks" | "N/A"
+      crm_engagement:
+        | "Assess"
+        | "Managed IT / Protect / D&R Retainer"
+        | "Recover & Evolve"
+        | "Hardware-Attached Lane A"
+        | "Hardware-Attached Lane B"
+      crm_issue_source:
+        | "Customer-Initiated"
+        | "Delivery-Phase"
+        | "Sales/Delivery Conflict"
+        | "Hardware/Install"
+      crm_issue_status: "Open" | "In Progress" | "Resolved"
+      crm_period: "month" | "quarter" | "year"
+      crm_qualification: "Not Qualified" | "Qualified" | "Stretch Lead"
+      crm_severity: "Critical" | "High" | "Medium" | "Low"
+      crm_source:
+        | "Existing Base"
+        | "Partner/Referral"
+        | "Cold Outbound"
+        | "RFP/Tender"
+        | "Inbound/Web"
+      crm_stage:
+        | "Lead Sourced"
+        | "Qualified"
+        | "Discovery Call"
+        | "Proposal Sent"
+        | "Negotiation"
+        | "Closed Won"
+        | "Closed Lost"
+      crm_vertical:
+        | "Financial"
+        | "Retail"
+        | "Education"
+        | "Manufacturing"
+        | "General SME"
+        | "Healthcare"
+        | "Other"
+      crm_wedge:
+        | "Core - Assess/Managed IT"
+        | "Hardware-Bundled"
+        | "Stretch - SOC/Protect"
+        | "Software Solution"
+        | "Public Sector RFP"
+      crm_yes_no: "Y" | "N" | "N/A"
       project_status: "active" | "on_hold" | "completed"
       task_priority: "low" | "medium" | "high"
       task_status: "open" | "in_progress" | "blocked" | "done"
@@ -1666,6 +2725,89 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "member"],
+      crm_account_status: [
+        "Prospect",
+        "Active Customer",
+        "Former Customer",
+        "Inactive",
+      ],
+      crm_activity_status: ["Pending", "Completed", "Cancelled"],
+      crm_activity_type: [
+        "Call",
+        "Meeting",
+        "Email",
+        "Follow-up",
+        "Task",
+        "Internal discussion",
+        "Other",
+      ],
+      crm_close_reason: [
+        "Price",
+        "Timing",
+        "Competitor",
+        "No Budget",
+        "No Decision Maker",
+        "Scope Mismatch",
+        "Other",
+      ],
+      crm_delivery_stage: [
+        "Onboarding",
+        "Execution",
+        "Review",
+        "Complete",
+        "Steady-State (Retainer)",
+      ],
+      crm_distributor: ["Comstor", "Exclusive Networks", "N/A"],
+      crm_engagement: [
+        "Assess",
+        "Managed IT / Protect / D&R Retainer",
+        "Recover & Evolve",
+        "Hardware-Attached Lane A",
+        "Hardware-Attached Lane B",
+      ],
+      crm_issue_source: [
+        "Customer-Initiated",
+        "Delivery-Phase",
+        "Sales/Delivery Conflict",
+        "Hardware/Install",
+      ],
+      crm_issue_status: ["Open", "In Progress", "Resolved"],
+      crm_period: ["month", "quarter", "year"],
+      crm_qualification: ["Not Qualified", "Qualified", "Stretch Lead"],
+      crm_severity: ["Critical", "High", "Medium", "Low"],
+      crm_source: [
+        "Existing Base",
+        "Partner/Referral",
+        "Cold Outbound",
+        "RFP/Tender",
+        "Inbound/Web",
+      ],
+      crm_stage: [
+        "Lead Sourced",
+        "Qualified",
+        "Discovery Call",
+        "Proposal Sent",
+        "Negotiation",
+        "Closed Won",
+        "Closed Lost",
+      ],
+      crm_vertical: [
+        "Financial",
+        "Retail",
+        "Education",
+        "Manufacturing",
+        "General SME",
+        "Healthcare",
+        "Other",
+      ],
+      crm_wedge: [
+        "Core - Assess/Managed IT",
+        "Hardware-Bundled",
+        "Stretch - SOC/Protect",
+        "Software Solution",
+        "Public Sector RFP",
+      ],
+      crm_yes_no: ["Y", "N", "N/A"],
       project_status: ["active", "on_hold", "completed"],
       task_priority: ["low", "medium", "high"],
       task_status: ["open", "in_progress", "blocked", "done"],

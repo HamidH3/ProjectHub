@@ -771,6 +771,7 @@ export function Thread({ messenger, chat, me, contacts, projects, timezone, name
 
         <Composer
           ref={composer}
+          draftKey={chat.id}
           members={memberOptions}
           replyTo={replyTo}
           replyName={replyTo ? (replyTo.senderId === me.id ? "yourself" : nameOf(replyTo.senderId)) : ""}

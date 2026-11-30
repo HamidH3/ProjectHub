@@ -579,6 +579,75 @@ select rls_check.refused($$select public.chat_list()$$, '…and cannot list chat
 reset role;
 select rls_check.ok((select not public from storage.buckets where id = 'message-files'), 'the message-files bucket is private');
 
+-- CRM (migration 26) ----------------------------------------------------------
+-- Carol gets the CRM switch (as an admin would); Alice doesn't have it; Dave is an admin.
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+update public.profiles set can_use_crm = true where id = '0e0e0000-0000-4000-8000-00000000ca01';
+set local role authenticated;
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
+select rls_check.refused($$update public.profiles set can_use_crm = true where id = '0e0e0000-0000-4000-8000-00000000a11c'$$, 'members cannot switch the CRM on for themselves');
+select rls_check.refused($$insert into public.crm_accounts (name) values ('rlscheck sneaky')$$, 'people without CRM access cannot add accounts');
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000ca01', 'aal2');
+insert into public.crm_accounts (id, name, status) values ('0e0e0000-0000-4000-8000-0000000c0a01', 'rlscheck Northwind Ltd', 'Prospect');
+select rls_check.ok((select count(*) from public.crm_similar_accounts('RLSCHECK NORTHWIND LIMITED')) = 1, 'a company typed differently is spotted as a possible duplicate');
+insert into public.crm_contacts (id, account_id, first_name, last_name, email) values ('0e0e0000-0000-4000-8000-0000000c0c01', '0e0e0000-0000-4000-8000-0000000c0a01', 'Kay', 'Bhim', 'kay@example.invalid');
+select rls_check.refused($$insert into public.crm_opportunities (account_id, owner_id) values ('0e0e0000-0000-4000-8000-0000000c0a01', '0e0e0000-0000-4000-8000-00000000a11c')$$, 'deals can only be owned by people who can use the CRM');
+insert into public.crm_opportunities (id, account_id, title, owner_id, one_off_value, recurring_value, recurring_period)
+  values ('0e0e0000-0000-4000-8000-0000000c0b01', '0e0e0000-0000-4000-8000-0000000c0a01', 'FG-40F renewal', '0e0e0000-0000-4000-8000-00000000da7e', 2500, 250, 'month');
+select rls_check.ok((select est_value from public.crm_opportunities where id = '0e0e0000-0000-4000-8000-0000000c0b01') = 5500, 'one-off and monthly values are kept apart, with a clear total (2,500 + 12 x 250)');
+select rls_check.ok((select created_by from public.crm_opportunities where id = '0e0e0000-0000-4000-8000-0000000c0b01') = '0e0e0000-0000-4000-8000-00000000ca01', 'who added a deal is set by the database');
+update public.crm_opportunities set stage = 'Closed Won' where id = '0e0e0000-0000-4000-8000-0000000c0b01';
+select rls_check.ok((select closed_at is not null from public.crm_opportunities where id = '0e0e0000-0000-4000-8000-0000000c0b01'), 'closing a deal records when');
+select rls_check.ok((select count(*) from public.crm_history where entity_id = '0e0e0000-0000-4000-8000-0000000c0b01') = 2, 'changes are recorded in the history');
+insert into public.crm_deliveries (id, account_id, opportunity_id, owner_id) values ('0e0e0000-0000-4000-8000-0000000c0d01', '0e0e0000-0000-4000-8000-0000000c0a01', '0e0e0000-0000-4000-8000-0000000c0b01', '0e0e0000-0000-4000-8000-00000000ca01');
+select rls_check.refused($$insert into public.crm_deliveries (account_id, opportunity_id) values ('0e0e0000-0000-4000-8000-0000000c0a01', '0e0e0000-0000-4000-8000-0000000c0b01')$$, 'a won deal can only have one delivery record');
+insert into public.crm_issues (id, account_id, severity, description, assigned_to) values ('0e0e0000-0000-4000-8000-0000000c0e01', '0e0e0000-0000-4000-8000-0000000c0a01', 'Critical', 'rlscheck firewall down', '0e0e0000-0000-4000-8000-00000000da7e');
+update public.crm_issues set status = 'Resolved' where id = '0e0e0000-0000-4000-8000-0000000c0e01';
+select rls_check.ok((select resolved_on = current_date from public.crm_issues where id = '0e0e0000-0000-4000-8000-0000000c0e01'), 'resolving an issue records the date');
+insert into public.crm_activities (id, title, assigned_to, opportunity_id, due_date) values ('0e0e0000-0000-4000-8000-0000000c0f01', 'rlscheck call Kay', '0e0e0000-0000-4000-8000-00000000da7e', '0e0e0000-0000-4000-8000-0000000c0b01', current_date);
+select rls_check.ok((select account_id from public.crm_activities where id = '0e0e0000-0000-4000-8000-0000000c0f01') = '0e0e0000-0000-4000-8000-0000000c0a01', 'an activity on a deal shows on its account');
+select rls_check.refused($$insert into public.crm_activities (title) values ('rlscheck floating')$$, 'an activity has to be about something');
+insert into public.crm_account_projects (account_id, project_id) values ('0e0e0000-0000-4000-8000-0000000c0a01', '0e0e0000-0000-4000-8000-0000000000a0');
+select rls_check.refused($$insert into public.crm_account_projects (account_id, project_id) values ('0e0e0000-0000-4000-8000-0000000c0a01', '0e0e0000-0000-4000-8000-0000000000b0')$$, 'you can only link projects you can open');
+select rls_check.ok((select count(*) from public.crm_project_customers('0e0e0000-0000-4000-8000-0000000000a0')) = 1, 'a project shows its linked customer');
+delete from public.crm_accounts where id = '0e0e0000-0000-4000-8000-0000000c0a01';
+select rls_check.ok((select count(*) from public.crm_accounts where id = '0e0e0000-0000-4000-8000-0000000c0a01') = 1, 'only admins can delete an account');
+select rls_check.ok((select (public.crm_dashboard()->>'open_issues') is not null), 'CRM users get the dashboard');
+select rls_check.ok((public.crm_import('{"accounts":[{"key":"a","name":"RLSCHECK NORTHWIND LIMITED"},{"key":"b","name":"rlscheck New Co"}],"opportunities":[{"key":"o","account":"b","stage":"Qualified"}]}'::jsonb)->>'accounts_matched')::int = 1, 'importing matches existing companies instead of duplicating them');
+select rls_check.ok((select count(*) from public.crm_accounts where name = 'rlscheck New Co') = 1, '…and adds the new ones');
+select rls_check.refused($$select public.crm_import('{"opportunities":[{"key":"o","account":"zz","stage":"Not a stage"}]}'::jsonb)$$, 'a bad import row is refused (and nothing from it is saved)');
+
+-- Notifications and reminders.
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000da7e', 'aal2');
+select rls_check.ok((select count(*) from public.notifications where crm_id = '0e0e0000-0000-4000-8000-0000000c0b01' and kind = 'crm_assigned') = 1, 'being given a deal notifies you');
+select rls_check.ok((select count(*) from public.notifications where crm_id = '0e0e0000-0000-4000-8000-0000000c0b01' and kind = 'crm_handoff') = 1, 'a won deal tells its owner it needs handing off');
+select rls_check.ok((select count(*) from public.notifications where crm_id = '0e0e0000-0000-4000-8000-0000000c0e01' and kind = 'crm_issue') = 1, 'a Critical issue notifies who it is routed to (once)');
+select rls_check.ok(public.crm_remind_me() >= 1, 'reminders are made for activities due today');
+select rls_check.ok(public.crm_remind_me() = 0, '…only once');
+select rls_check.refused($$insert into public.notifications (user_id, kind, title) values ('0e0e0000-0000-4000-8000-00000000ca01', 'crm_due', 'fake')$$, 'nobody can write CRM notifications themselves');
+delete from public.crm_activities where id = '0e0e0000-0000-4000-8000-0000000c0f01';
+delete from public.crm_issues where id = '0e0e0000-0000-4000-8000-0000000c0e01';
+delete from public.crm_deliveries where id = '0e0e0000-0000-4000-8000-0000000c0d01';
+delete from public.crm_opportunities where id = '0e0e0000-0000-4000-8000-0000000c0b01';
+delete from public.crm_contacts where id = '0e0e0000-0000-4000-8000-0000000c0c01';
+select rls_check.ok(not exists (select 1 from public.crm_history where entity_id = '0e0e0000-0000-4000-8000-0000000c0c01' and action <> 'erased'), 'erasing a contact also erases what the history said about them');
+delete from public.crm_accounts where id = '0e0e0000-0000-4000-8000-0000000c0a01';
+select rls_check.ok(not exists (select 1 from public.crm_accounts where id = '0e0e0000-0000-4000-8000-0000000c0a01'), 'admins can delete an account');
+
+-- Without the switch, nothing at all.
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
+select rls_check.ok(not exists (select 1 from public.crm_accounts), 'people without CRM access see no accounts');
+select rls_check.ok(not exists (select 1 from public.crm_history), '…no history');
+select rls_check.ok(not exists (select 1 from public.crm_account_projects), '…and no customer links, even on their own projects');
+select rls_check.ok(public.crm_dashboard() is null, '…and no dashboard');
+select rls_check.refused($$select public.crm_import('{"accounts":[{"key":"a","name":"x"}]}'::jsonb)$$, '…and cannot import');
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+set local role anon;
+select rls_check.sees_nothing($$select 1 from public.crm_accounts$$, 'logged-out visitors see no CRM data');
+reset role;
+
 -- Taken off a project / no longer an admin: their to-dos there become unassigned
 delete from public.project_members where project_id = '0e0e0000-0000-4000-8000-0000000000a0' and user_id = '0e0e0000-0000-4000-8000-00000000ca01';
 select rls_check.ok((select assignee_id from public.tasks where title = 'rlscheck for Carol') is null, 'taking someone off a project unassigns their to-dos there');

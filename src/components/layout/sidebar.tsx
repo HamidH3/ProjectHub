@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useSearch } from "@/components/search/search-dialog";
-import { Bell, CalendarDays, ChevronDown, House, MessageSquare, Mic, Users, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings } from "lucide-react";
+import { Bell, BriefcaseBusiness, CalendarDays, ChevronDown, House, MessageSquare, Mic, Users, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings } from "lucide-react";
 import { signOut } from "@/actions/auth";
 import type { CurrentUser } from "@/lib/auth";
 import type { SidebarProject } from "@/lib/projects";
@@ -17,7 +17,7 @@ import { ProjectDot } from "@/components/projects/project-dot";
 import { useActivity } from "@/components/notifications/activity-context";
 
 type Props = {
-  user: Pick<CurrentUser, "fullName" | "username" | "email" | "role" | "canCreateProjects" | "canUseMeetingBot">;
+  user: Pick<CurrentUser, "fullName" | "username" | "email" | "role" | "canCreateProjects" | "canUseMeetingBot" | "canUseCrm">;
   projects: SidebarProject[];
   meetingsWaiting?: number; // recorded meetings waiting for a project
   collapsed: boolean;
@@ -125,6 +125,18 @@ export function Sidebar({ user, projects, meetingsWaiting = 0, collapsed, onTogg
           <CalendarDays className="size-4 shrink-0" />
           {!collapsed && "Calendar"}
         </Link>
+        {user.canUseCrm && (
+          <Link
+            href="/crm"
+            onClick={onNavigate}
+            title="CRM"
+            aria-current={pathname.startsWith("/crm") ? "page" : undefined}
+            className={cn(itemClass, "mt-0.5", collapsed && "justify-center px-0", pathname.startsWith("/crm") && "bg-sidebar-accent text-sidebar-foreground")}
+          >
+            <BriefcaseBusiness className="size-4 shrink-0" />
+            {!collapsed && "CRM"}
+          </Link>
+        )}
         <NavWithCount
           href="/messages"
           label="Messages"

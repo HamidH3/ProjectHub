@@ -19,7 +19,7 @@ export async function getNotifications(): Promise<NotificationItem[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("notifications")
-    .select("id, kind, actor_id, project_id, task_id, conversation_id, message_id, title, created_at, read_at")
+    .select("id, kind, actor_id, project_id, task_id, conversation_id, message_id, crm_type, crm_id, title, created_at, read_at")
     .order("created_at", { ascending: false })
     .limit(NOTIFICATIONS_SHOWN);
   if (error) throw new Error("Couldn't load your notifications.");

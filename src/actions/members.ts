@@ -283,6 +283,7 @@ export async function changeRole(userId: string, role: string): Promise<PlainRes
 const PERMISSIONS = {
   createProjects: { column: "can_create_projects", label: "create projects" },
   meetingBot: { column: "can_use_meeting_bot", label: "use the meeting recorder" },
+  crm: { column: "can_use_crm", label: "use the CRM" },
 } as const;
 export type Permission = keyof typeof PERMISSIONS;
 
@@ -296,7 +297,7 @@ export async function setPermission(userId: string, permission: string, on: bool
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profiles")
-    .update(column === "can_create_projects" ? { can_create_projects: on } : { can_use_meeting_bot: on })
+    .update(column === "can_create_projects" ? { can_create_projects: on } : column === "can_use_crm" ? { can_use_crm: on } : { can_use_meeting_bot: on })
     .eq("id", userId)
     .eq("role", "member") // admins can always do everything
     .select("id");

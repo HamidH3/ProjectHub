@@ -18,7 +18,7 @@ This runs, in order:
 | ------------------- | --------------------------------------------------------------------- |
 | `npm run typecheck` | The code fits together (types)                                        |
 | `npm run lint`      | Common mistakes and React rules                                       |
-| `npm test`          | The app's own logic (209 tests): redirects stay on this site, notes move correctly and are split by writer, day groups and calendar, the Tasks board (columns, filters, due labels), who a to-do can be assigned to, file names and allowed types, invite codes, emails can't be tampered with and don't name the admin, form rules, search links, drawing (saved drawings are checked, things stay on the page, select/move/resize/copy), the Claude connector, the meeting recorder (links, statuses, transcripts, summaries, webhook signatures), downloading notes as Markdown and Word, the note page layout (text size, picture sizes, double-click indents), Outlook calendars (Microsoft and ICS events, repeating meetings, time zones, which links are accepted), the Messages encryption (only the right person can open a chat key, messages can't be moved or altered, wrong passphrases are refused, files and reactions, security codes) and message/notification helpers (links and @mentions, where a notification goes) |
+| `npm test`          | The app's own logic (231 tests): redirects stay on this site, notes move correctly and are split by writer, day groups and calendar, the Tasks board (columns, filters, due labels), who a to-do can be assigned to, file names and allowed types, invite codes, emails can't be tampered with and don't name the admin, form rules, search links, drawing (saved drawings are checked, things stay on the page, select/move/resize/copy), the Claude connector, the meeting recorder (links, statuses, transcripts, summaries, webhook signatures), downloading notes as Markdown and Word, the note page layout (text size, picture sizes, double-click indents), Outlook calendars (Microsoft and ICS events, repeating meetings, time zones, which links are accepted), the Messages encryption (only the right person can open a chat key, messages can't be moved or altered, wrong passphrases are refused, files and reactions, security codes) message/notification helpers (links and @mentions, where a notification goes) and the CRM (stale rules, reading deal values, importing the tracker: examples left out, bad rows refused, duplicates merged, people matched; CRM notification links) |
 
 All green means it passed. A red ✗ shows the test name and what was expected.
 `npm run test:watch` re-runs the tests every time you save a file.
@@ -129,6 +129,21 @@ member invited to **one** project.
 - [ ] The test member doesn't see your Outlook meetings anywhere
 - [ ] Move a meeting in Outlook, press the "Outlook · updated…" button on the Calendar: it moves
 - [ ] Disconnect in Settings: the meetings disappear
+
+**CRM** (you, and the test member with and without the CRM switch)
+- [ ] Without the switch: no CRM link, and `/crm` says "This page could not be found"
+- [ ] People → the test member → turn on **CRM**: the CRM link appears for them (after a reload)
+- [ ] CRM → Import tracker → choose the tracker: example rows unticked, rows with errors can't be ticked, names matched to people → Import → the report lists what was added and what wasn't
+- [ ] Accounts: "Northwind Ltd" and "Northwind Limited" are one account; New account → type an existing name → "This might already be in the CRM"
+- [ ] Leads & Opportunities: drag a deal to another stage; reload: it stayed. Move one to Closed Lost: it asks why. Move one to Closed Won: "set up delivery?" → the delivery form
+- [ ] A deal not touched for 14 days shows ⚠ Stale (or check the Overview's "Needs attention")
+- [ ] Add an activity for the test member: they get "… assigned you an activity"; Open goes to it; tick it done
+- [ ] Log a High issue routed to them: they're told; the row is orange in Issues
+- [ ] A deal → Discuss → pick them → Messages opens with a link to the deal ready to send
+- [ ] An account → Link a project → the project's Overview shows it under Customers
+- [ ] Reports: change the date range and owner; the figures change
+- [ ] Delete a test contact: gone, and its name no longer appears in any timeline
+- [ ] On a phone: the board scrolls sideways inside itself; pages don't spill off the screen
 
 **Messages and notifications** (you and the test member, in two browsers)
 - [ ] Sidebar → Messages: "Set up secure messages"; choose a passphrase; the test member does the same

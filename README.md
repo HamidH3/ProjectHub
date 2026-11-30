@@ -241,7 +241,7 @@ After adding settings, run `npm run doctor` again (and add them to your hosting 
 | What | Command |
 |---|---|
 | Run it on your computer | `npm run dev` → http://localhost:3000 |
-| Check the code (types, style, 209 tests) | `npm run check` |
+| Check the code (types, style, 231 tests) | `npm run check` |
 | Create or change the settings file | `npm run setup` |
 | Check settings, Supabase and the database | `npm run doctor` |
 | Apply new database changes | `npx supabase db push --remote` then `npm run db:types` |
@@ -287,6 +287,7 @@ Manual test checklist: **[TESTING.md](TESTING.md)**.
 | [docs/OPTIONAL-FEATURES.md](docs/OPTIONAL-FEATURES.md) | Email, meeting recorder, Claude connector |
 | [docs/OUTLOOK-CALENDAR.md](docs/OUTLOOK-CALENDAR.md) | Outlook calendar: setting up Sign in with Microsoft, connecting, asking IT |
 | [docs/MESSAGING.md](docs/MESSAGING.md) | Encrypted Messages and Notifications: how to use them and how the encryption works |
+| [docs/CRM.md](docs/CRM.md) | The company CRM: who can use it, the sections, importing the Excel tracker, personal data |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common problems and fixes |
 | [PROJECTHUB.md](PROJECTHUB.md) | How everything works, for developers |
 | [TESTING.md](TESTING.md) | Automated tests and a click-through checklist |

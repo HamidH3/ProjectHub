@@ -3,7 +3,7 @@
 // Writing a message: Enter sends, Shift+Enter starts a new line. Attach files
 // with the paperclip, by pasting, or by dropping them on the chat. Type @ to
 // mention someone (they're notified). Shows what you're replying to or editing.
-import { useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { CornerUpLeft, FileText, Paperclip, Pencil, SendHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
 import { MAX_FILES, MAX_FILE_BYTES, type Message } from "@/lib/e2ee/messenger";
@@ -18,6 +18,7 @@ const MAX_TEXT = 10_000;
 
 export function Composer({
   ref,
+  draftKey,
   members,
   replyTo,
   replyName,
@@ -27,6 +28,8 @@ export function Composer({
   disabled,
 }: {
   ref: React.Ref<ComposerHandle>;
+  /** The chat's id: text left for it by another page (e.g. "Discuss" in the CRM) starts the message. */
+  draftKey?: string;
   members: MemberOption[];
   replyTo: Message | null;
   replyName: string;
@@ -41,6 +44,24 @@ export function Composer({
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const caretAt = useRef<number | null>(null);
+
+  // A first message left by another page for this chat (used once).
+  useEffect(() => {
+    if (!draftKey) return;
+    const t = window.setTimeout(() => {
+      try {
+        const key = `ph:draft:${draftKey}`;
+        const left = sessionStorage.getItem(key);
+        if (!left) return;
+        sessionStorage.removeItem(key);
+        setText((cur) => cur || left);
+        area.current?.focus();
+      } catch {
+        // Storage blocked: nothing to pick up.
+      }
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [draftKey]);
 
   // Start editing: put the message's text in the box.
   const [editingId, setEditingId] = useState<string | null>(null);

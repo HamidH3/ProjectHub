@@ -40,7 +40,12 @@ you move hosting).
   They check for new messages every few seconds while someone has a chat open, which is well within
   the free plan's limits for a small team.
 - **Vercel Hobby is for personal, non-commercial use.** Business use needs Pro, or host it yourself
-  with Docker.
+  with Docker. **Using the CRM for a company's sales and customers is business use**, so it needs
+  Vercel Pro (or Docker on your own server). ProjectHub hasn't changed your plan: that's your call.
+- **The CRM costs nothing extra.** It uses the same Supabase database (a few thousand CRM records are
+  a tiny fraction of the free 500 MB) and adds no outside service. Its reminders are made while
+  people use the app, so no paid scheduled jobs are needed. Customer data makes backups matter more:
+  Supabase Free has none you can download, so consider Pro, or export regularly.
 - **Recall.ai pay as you go** has a monthly cap (500 hours) and a 2-hour limit per recording; bigger
   plans are available from Recall.
 - **Claude Pro/Max chat subscriptions don't cover the API.** The meeting recorder's summaries use an
