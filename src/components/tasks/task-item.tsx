@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { addDays, dayLabel, shortTime } from "@/lib/days";
 import { colorOf } from "@/lib/project-colors";
-import { PRIORITIES, type Meeting, type Task } from "@/lib/schedule";
+import { PRIORITIES, STATUSES, type Meeting, type Task } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 import { useSchedule } from "@/components/tasks/schedule-context";
 import { AssigneeBadge } from "@/components/tasks/assignee";
@@ -62,7 +62,14 @@ export function TaskItem({
   const overdue = !done && task.scheduled_date !== null && task.scheduled_date < today;
   const time = shortTime(task.due_time);
 
+  const status = !done && task.status !== "open" ? STATUSES.find((s) => s.key === task.status) : undefined;
   const details = [
+    status && (
+      <span key="status" className="inline-flex items-center gap-1 font-medium">
+        <span className="size-1.5 rounded-full" style={{ backgroundColor: status.color }} />
+        {status.label}
+      </span>
+    ),
     task.assignee_id && <AssigneeBadge key="for" assigneeId={task.assignee_id} />,
     showDate && task.scheduled_date && (
       <span key="date" className={cn(overdue && "text-(--danger-soft)")}>

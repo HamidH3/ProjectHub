@@ -9,8 +9,19 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { DESCRIPTION_MAX, LOCATION_MAX, MEETING_TITLE_MAX, PRIORITIES, PRIORITY_NAMES, TITLE_MAX, type Priority } from "@/lib/schedule";
-import { shortTime } from "@/lib/days";
+import {
+  DESCRIPTION_MAX,
+  LOCATION_MAX,
+  MEETING_TITLE_MAX,
+  PRIORITIES,
+  PRIORITY_NAMES,
+  STATUSES,
+  TITLE_MAX,
+  isDone,
+  type Priority,
+  type TaskStatus,
+} from "@/lib/schedule";
+import { addDays, shortTime } from "@/lib/days";
 import { cn } from "@/lib/utils";
 import { useSchedule, type MeetingDraft, type TaskDraft } from "@/components/tasks/schedule-context";
 import { AssigneeSelect } from "@/components/tasks/assignee";
@@ -99,6 +110,9 @@ function TaskForm({ draft }: { draft: TaskDraft }) {
   const [priority, setPriority] = useState<Priority | null>(start.priority ?? null);
   const [projectId, setProjectId] = useState(start.project_id ?? fixedProjectId ?? projects[0]?.id ?? "");
   const [assigneeId, setAssigneeId] = useState(start.assignee_id ?? "");
+  const [status, setStatus] = useState<TaskStatus>(
+    existing ? (isDone(existing) ? "done" : existing.status) : (("defaults" in draft && draft.defaults.status) || "open"),
+  );
   const addedBy = existing?.created_by ? personOf(existing.created_by) : undefined;
 
   // Moving it to another project: keep the person only if they're on that one too.
@@ -119,6 +133,7 @@ function TaskForm({ draft }: { draft: TaskDraft }) {
         due_time: time || null,
         priority,
         assignee_id: assigneeId || null,
+        status,
       };
       const ok = existing
         ? await updateTask(existing.id, { ...fields, project_id: projectId })
@@ -133,7 +148,7 @@ function TaskForm({ draft }: { draft: TaskDraft }) {
         <DialogHeader>
           <DialogTitle>{existing ? "Edit to-do" : "New to-do"}</DialogTitle>
           <DialogDescription className={cn(!addedBy && "sr-only")}>
-            {addedBy ? `Added by ${addedBy.id === meId ? "you" : addedBy.name}` : "Name, day, time, who it's for, priority and notes."}
+            {addedBy ? `Added by ${addedBy.id === meId ? "you" : addedBy.name}` : "Name, status, due date, who it's for, priority and notes."}
           </DialogDescription>
         </DialogHeader>
 
@@ -150,20 +165,44 @@ function TaskForm({ draft }: { draft: TaskDraft }) {
           />
         </div>
 
+        <div className="grid gap-1.5">
+          <span className="text-sm font-medium">Status</span>
+          <div role="radiogroup" aria-label="Status" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {STATUSES.map((st) => (
+              <button
+                key={st.key}
+                type="button"
+                role="radio"
+                aria-checked={status === st.key}
+                onClick={() => setStatus(st.key)}
+                className={cn(
+                  "inline-flex h-8 items-center justify-center gap-1.5 rounded-md border px-2 text-xs transition",
+                  status === st.key ? "border-transparent bg-accent font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span className="size-2 rounded-full" style={{ backgroundColor: st.color }} />
+                {st.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="grid grid-cols-2 gap-3">
           <div className="grid gap-1.5">
-            <Label htmlFor="task-date">Day</Label>
+            <Label htmlFor="task-date">Due date</Label>
             <Input id="task-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={fieldClass} />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="task-time">Time (optional)</Label>
+            <Label htmlFor="task-time">Due time (optional)</Label>
             <Input id="task-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={fieldClass} />
           </div>
         </div>
         <div className="-mt-2 flex flex-wrap gap-1.5 text-xs">
           {[
             { label: "Today", day: today },
-            { label: "No day", day: "" },
+            { label: "Tomorrow", day: addDays(today, 1) },
+            { label: "In a week", day: addDays(today, 7) },
+            { label: "No due date", day: "" },
           ].map((q) => (
             <button
               key={q.label}

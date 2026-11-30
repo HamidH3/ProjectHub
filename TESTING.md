@@ -18,7 +18,7 @@ This runs, in order:
 | ------------------- | --------------------------------------------------------------------- |
 | `npm run typecheck` | The code fits together (types)                                        |
 | `npm run lint`      | Common mistakes and React rules                                       |
-| `npm test`          | The app's own logic (167 tests): redirects stay on this site, notes move correctly and are split by writer, day groups and calendar, who a to-do can be assigned to, file names and allowed types, invite codes, emails can't be tampered with and don't name the admin, form rules, search links, drawing (saved drawings are checked, things stay on the page, select/move/resize/copy), the Claude connector, the meeting recorder (links, statuses, transcripts, summaries, webhook signatures), downloading notes as Markdown and Word, the note page layout (text size, picture sizes, double-click indents), and Outlook calendars (Microsoft and ICS events, repeating meetings, time zones, which links are accepted) |
+| `npm test`          | The app's own logic (172 tests): redirects stay on this site, notes move correctly and are split by writer, day groups and calendar, the Tasks board (columns, filters, due labels), who a to-do can be assigned to, file names and allowed types, invite codes, emails can't be tampered with and don't name the admin, form rules, search links, drawing (saved drawings are checked, things stay on the page, select/move/resize/copy), the Claude connector, the meeting recorder (links, statuses, transcripts, summaries, webhook signatures), downloading notes as Markdown and Word, the note page layout (text size, picture sizes, double-click indents), and Outlook calendars (Microsoft and ICS events, repeating meetings, time zones, which links are accepted) |
 
 All green means it passed. A red ✗ shows the test name and what was expected.
 `npm run test:watch` re-runs the tests every time you save a file.
@@ -68,7 +68,12 @@ member invited to **one** project.
 - [ ] Add a subpage; drag notes above/below others; hold on a note to put one inside; drag left to take it out
 
 **To-dos and calendar**
-- [ ] Add a to-do for today, one for Saturday, one with no day; tick one off and Undo
+- [ ] Tasks tab: the board shows Open / In progress / Blocked / Done with counts
+- [ ] New task: pick a status and a due date (Today / Tomorrow / In a week / a date); it lands in the right column with "Due …"
+- [ ] Drag a card to In progress, then Done ("Done today", the bar goes up), then back to Open
+- [ ] The ⋯ menu's Move to works; with the keyboard: Tab to a card's handle, Space, →, Space
+- [ ] Chips (Overdue, Today, This week, Done), Anyone → Me, and search filter the board; List shows a table
+- [ ] Tick a to-do off on Home: it's in Done on the board
 - [ ] Add a meeting; an end time before the start time is refused
 - [ ] The Calendar shows both; clicking a day lists them
 

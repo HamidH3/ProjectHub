@@ -9,7 +9,7 @@
 
 The owner's own accounts, addresses and project refs are kept in `OWNER-NOTES.md` (owner only;
 left out of copies handed to anyone else). **Setting it up from scratch? Start with README.md.**
-Last updated: 23 November 2026 (Outlook calendar).
+Last updated: 30 November 2026 (Tasks board).
 
 ---
 
@@ -59,10 +59,17 @@ A private, invite-only web app for keeping every project in one place:
     never wraps and shows ‹ › arrows when it doesn't fit
   - code: `lib/drawing.ts` (tested), `components/notes/drawing-layer.tsx`, `draw-toolbar.tsx`,
     `drawing-help.tsx`, `scroll-row.tsx`
-- **To-dos**: grouped Overdue / Today / Tomorrow / each weekday / Later / No day; quick add;
-  priority and time; tick off with Undo; Completed view. **Assign to** anyone on the project
-  (members and admins): each to-do shows "For you" / "For Sanna", "Added by …" in the editor, and
-  an **Everyone / For me** filter. Open to-dos sit on a card tinted with the project's colour.
+- **To-dos** (the Tasks tab) are a **board**, like a kanban board: columns **Open / In progress /
+  Blocked / Done** with counts and a "3/8 tasks done" bar. Drag a card to another column (or its ⋯
+  menu; with the keyboard: the card's handle, Space, ← →, Space). Click a card to edit it:
+  status, **due date** (quick picks Today / Tomorrow / In a week / No due date), time, who it's for,
+  priority, notes. Cards show who it's for and "Due today" / "Overdue · 27 Nov" / "Done 2d ago".
+  Chips: Open / Today / This week / Overdue / Done / All; an **Anyone / Me / person** picker;
+  search. **List** shows the same as a table (status changeable there). "Add task" at the foot
+  of a column starts a to-do in that status. Done and ticked-off always agree: ticking a to-do off
+  on Home, the calendar or through Claude moves it to Done (migration 22). Code:
+  `components/tasks/tasks-view.tsx`, board logic in `lib/schedule.ts` (tested). **Assign to**
+  anyone on the project (members and admins); "Added by …" shows in the editor.
 - **Calendar**: month view per project and across all projects; **meetings** (day, from/to
   time or all-day, place/link, notes).
 - **Outlook calendar** (Settings → Outlook calendar): each person can connect their own Outlook
@@ -170,7 +177,7 @@ projecthub/
 ├─ vitest.config.mts, tests/unit/*.test.ts   ← automated tests
 ├─ .github/workflows/checks.yml ← GitHub runs the checks on every push
 ├─ supabase/
-│  ├─ migrations/               ← the 21 database changes, applied in order
+│  ├─ migrations/               ← the 22 database changes, applied in order
 │  └─ tests/security-check.sql  ← paste into Supabase SQL Editor to test the rules
 └─ src/
    ├─ proxy.ts                  ← runs before every page: refreshes the login, sends logged-out people to /login
@@ -262,7 +269,7 @@ $b = New-Object byte[] 48; [System.Security.Cryptography.RandomNumberGenerator]:
 | Task | Command |
 |---|---|
 | Run locally (uses **dev** database) | `npm run dev` → http://localhost:3000 |
-| All automated checks | `npm run check` (types + lint + 167 tests) |
+| All automated checks | `npm run check` (types + lint + 172 tests) |
 | Tests only / re-run on save | `npm test` / `npm run test:watch` |
 | Apply database changes to the **linked** project | `npx supabase db push --remote` (**always `--remote`**) |
 | See which migrations are applied | `npx supabase migration list --remote` |
@@ -367,7 +374,7 @@ one version); Vitest needing `@types/node@22`.
 
 ## 9. Database
 
-21 migrations in `supabase/migrations/`, applied in order:
+22 migrations in `supabase/migrations/`, applied in order:
 
 1. `20261111220000_schema.sql`: tables, enums, triggers (new user → profile; role and projects from the invitation)
 2. `20261111220100_security.sql`: RLS on everything, 2FA rule, logged-out lockout, rate-limit function
@@ -412,6 +419,9 @@ one version); Vitest needing `@types/node@22`.
     calendar link, encrypted; the `secret` column can't be read through the API at all) and
     `outlook_events` (each person's copied Outlook meetings; only they can see them, and they may only
     change which project one is linked to). See docs/OUTLOOK-CALENDAR.md
+22. `20261130120000_task_status.sql`: `tasks.status` (`open`, `in_progress`, `blocked`, `done`)
+    for the Tasks board; a trigger keeps Done and `completed_at` in step either way, so ticking a
+    to-do off anywhere moves it to Done and moving it out of Done un-ticks it
 
 **Tables**: `profiles`, `projects`, `project_members`, `notes`, `tasks`, `meetings`, `files`,
 `folders`, `invitations`, `activity_logs`, `project_views`, `app_settings`, `rate_limits`,
@@ -564,12 +574,14 @@ All built 6–13 November 2026 with Claude, step by step:
     to type, hide my notes from others
 16. Outlook calendar: Sign in with Microsoft or a calendar link; meetings on Calendar and Home,
     linkable to projects, private to each person
+17. Tasks as a board: Open / In progress / Blocked / Done columns, due dates, drag and drop,
+    filters, search, list view
 
-Now: 21 database changes, 167 automated tests, the database security check, and browser runs
+Now: 22 database changes, 172 automated tests, the database security check, and browser runs
 against the practice database: connector (38 steps), meeting recorder (56 + 4 retry), notes after
 switching tabs (23), permissions (29), project creators (16), live notes/download/expand (29),
 pictures/layout/right-click/double-click/hiding (40), Outlook calendar (46, against stand-ins for
-Microsoft; real Microsoft sign-in still needs trying on the live site).
+Microsoft; real Microsoft sign-in still needs trying on the live site), Tasks board (36).
 
 ---
 
@@ -581,7 +593,7 @@ signs in to ProjectHub and presses **Allow**. Claude can then use these tools as
 
 | Reads | Writes (nothing is ever deleted) |
 |---|---|
-| `about_me`, `list_projects`, `list_todos` (overdue / today / this week / for me…), `list_meetings`, `list_notes`, `read_note`, `search` | `add_todo`, `update_todo` (tick off, reopen, move, assign), `add_meeting`, `add_note` (in your own section, or with `ai: true` in the shared AI notes), `add_to_note` (your own notes and AI notes) |
+| `about_me`, `list_projects`, `list_todos` (overdue / today / this week / for me…), `list_meetings`, `list_notes`, `read_note`, `search` | `add_todo`, `update_todo` (tick off, reopen, move to In progress / Blocked / Done, change due day, assign), `add_meeting`, `add_note` (in your own section, or with `ai: true` in the shared AI notes), `add_to_note` (your own notes and AI notes) |
 
 Dates like "tomorrow", "Friday" and "2pm" are understood in the person's time zone. Each person
 connects their own Claude account; it uses their own Claude plan, and costs ProjectHub nothing.

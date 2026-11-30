@@ -867,6 +867,7 @@ export type Database = {
           project_id: string
           scheduled_date: string | null
           search: unknown
+          status: Database["public"]["Enums"]["task_status"]
           title: string
           updated_at: string
         }
@@ -883,6 +884,7 @@ export type Database = {
           project_id: string
           scheduled_date?: string | null
           search?: unknown
+          status?: Database["public"]["Enums"]["task_status"]
           title: string
           updated_at?: string
         }
@@ -899,6 +901,7 @@ export type Database = {
           project_id?: string
           scheduled_date?: string | null
           search?: unknown
+          status?: Database["public"]["Enums"]["task_status"]
           title?: string
           updated_at?: string
         }
@@ -1002,6 +1005,7 @@ export type Database = {
       app_role: "admin" | "member"
       project_status: "active" | "on_hold" | "completed"
       task_priority: "low" | "medium" | "high"
+      task_status: "open" | "in_progress" | "blocked" | "done"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1135,6 +1139,7 @@ export const Constants = {
       app_role: ["admin", "member"],
       project_status: ["active", "on_hold", "completed"],
       task_priority: ["low", "medium", "high"],
+      task_status: ["open", "in_progress", "blocked", "done"],
     },
   },
 } as const

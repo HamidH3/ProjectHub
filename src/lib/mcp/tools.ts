@@ -20,8 +20,11 @@ import {
   personName,
   DESCRIPTION_MAX,
   LOCATION_MAX,
+  STATUS_LABEL,
+  statusChange,
   type Priority,
   type Task,
+  type TaskStatus,
   type Team,
 } from "@/lib/schedule";
 import { keyBetween } from "@/lib/note-tree";
@@ -102,13 +105,19 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "update_todo",
     title: "Update a to-do",
-    description: "Ticks off, reopens or changes a to-do (name, day, time, priority, who it's for, notes). Find it by id or by its name.",
+    description:
+      "Ticks off, reopens or changes a to-do (status, name, due day, time, priority, who it's for, notes). Find it by id or by its name.",
     inputSchema: {
       type: "object",
       properties: {
         todo: { type: "string", description: "The to-do's id, or its name (or part of it)." },
         project: { ...projectArg, description: "Optional: the project, to find the to-do by name more easily." },
         done: { type: "boolean", description: "true to tick it off, false to reopen it." },
+        status: {
+          type: "string",
+          enum: ["open", "in_progress", "blocked", "done"],
+          description: "Move it to a column on the Tasks board: open, in_progress, blocked or done.",
+        },
         title: { type: "string" },
         day: { type: "string", description: "New day (YYYY-MM-DD, today, tomorrow, a weekday) or 'none'." },
         time: { type: "string", description: "New time (e.g. 14:30) or 'none'." },
@@ -278,7 +287,8 @@ function dayText(day: string | null, today: Day) {
 
 function todoLine(t: Task, projectName: string | undefined, team: Team, ctx: ToolContext) {
   const bits = [
-    dayText(t.scheduled_date, ctx.today) + (t.due_time ? ` ${shortTime(t.due_time)}` : ""),
+    t.status === "in_progress" || t.status === "blocked" ? STATUS_LABEL[t.status] : null,
+    "due " + dayText(t.scheduled_date, ctx.today) + (t.due_time ? ` ${shortTime(t.due_time)}` : ""),
     t.priority ? `${t.priority} priority` : null,
     t.assignee_id ? `for ${nameOf(team, ctx.me, t.assignee_id)}` : null,
     projectName,
@@ -297,6 +307,7 @@ function todoData(t: Task, projectName: string | undefined, team: Team, me: Me) 
     priority: t.priority,
     for: nameOf(team, me, t.assignee_id),
     done: Boolean(t.completed_at),
+    status: t.status,
     notes: t.description,
   };
 }
@@ -465,8 +476,12 @@ export async function callTool(name: string, args: Args, ctx: ToolContext): Prom
 
       const patch: Database["public"]["Tables"]["tasks"]["Update"] = {};
       const said: string[] = [];
-      if (typeof args.done === "boolean") {
-        patch.completed_at = args.done ? new Date().toISOString() : null;
+      if (typeof args.status === "string" && ["open", "in_progress", "blocked", "done"].includes(args.status)) {
+        const status = args.status as TaskStatus;
+        Object.assign(patch, statusChange(status));
+        said.push(`moved to ${STATUS_LABEL[status]}`);
+      } else if (typeof args.done === "boolean") {
+        Object.assign(patch, statusChange(args.done ? "done" : "open"));
         said.push(args.done ? "ticked off" : "reopened");
       }
       if (str(args.title) !== undefined) {

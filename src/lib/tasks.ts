@@ -13,10 +13,10 @@ import {
   type Team,
 } from "@/lib/schedule";
 
-const COMPLETED_SHOWN = 100;
+const COMPLETED_SHOWN = 300;
 
-// The Tasks tab: every open to-do, the most recently finished ones, and the
-// meetings in the coming week (shown alongside each day).
+// The Tasks tab: every open to-do (Open, In progress, Blocked), the most
+// recently finished ones (Done), and the meetings in the coming week.
 export async function getProjectTaskBoard(projectId: string, today: Day) {
   const supabase = await createClient();
   const [open, done, meetings] = await Promise.all([

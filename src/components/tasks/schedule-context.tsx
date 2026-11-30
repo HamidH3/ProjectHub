@@ -19,6 +19,9 @@ import {
   type Task,
   type Team,
   type TeamPerson,
+  type TaskStatus,
+  isDone,
+  statusChange,
 } from "@/lib/schedule";
 
 export type TaskInput = {
@@ -29,6 +32,7 @@ export type TaskInput = {
   due_time: string | null;
   priority: Priority | null;
   assignee_id?: string | null; // who it's for (null = nobody in particular)
+  status?: TaskStatus; // Open (default), In progress, Blocked or Done
 };
 export type TaskPatch = Partial<Omit<TaskInput, "project_id">> & { project_id?: string; completed_at?: string | null };
 
@@ -157,6 +161,7 @@ export function ScheduleProvider({
           due_time: input.due_time || null,
           priority: input.priority,
           assignee_id: input.assignee_id ?? null,
+          ...statusChange(input.status ?? "open"),
         })
         .select(TASK_COLUMNS)
         .single();
@@ -186,6 +191,12 @@ export function ScheduleProvider({
 
       const before = tasks.find((t) => t.id === id);
       if (!before) return false;
+      // Done and the tick always agree (the database makes sure of it too).
+      if (change.status !== undefined) {
+        if (!(change.status === "done" && isDone(before))) Object.assign(change, statusChange(change.status));
+      } else if (change.completed_at !== undefined) {
+        change.status = change.completed_at ? "done" : before.status === "done" ? "open" : before.status;
+      }
       setTasks((all) => all.map((t) => (t.id === id ? { ...t, ...change } : t)));
       const { error } = await supabase.from("tasks").update(change).eq("id", id);
       if (error) {
@@ -202,12 +213,13 @@ export function ScheduleProvider({
     async (id: string) => {
       const task = tasks.find((t) => t.id === id);
       if (!task) return;
-      const completing = !task.completed_at;
-      const ok = await updateTask(id, { completed_at: completing ? new Date().toISOString() : null });
+      const completing = !isDone(task);
+      const ok = await updateTask(id, { status: completing ? "done" : "open" });
       if (ok && completing) {
+        const was = task.status === "done" ? "open" : task.status;
         toast.success("To-do done", {
           description: task.title,
-          action: { label: "Undo", onClick: () => void updateTask(id, { completed_at: null }) },
+          action: { label: "Undo", onClick: () => void updateTask(id, { status: was }) },
         });
       }
     },

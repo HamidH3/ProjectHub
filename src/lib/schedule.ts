@@ -1,13 +1,14 @@
 // Shapes and sorting for to-dos and meetings. Safe to use on the server and in
 // the browser (no database calls here).
-import { addDays, type Day } from "@/lib/days";
+import { addDays, dayInZone, dayLabel, dayShort, type Day } from "@/lib/days";
 import type { Database } from "@/types/database";
 
 type Tables = Database["public"]["Tables"];
 export type Priority = Database["public"]["Enums"]["task_priority"];
+export type TaskStatus = Database["public"]["Enums"]["task_status"];
 
 export const TASK_COLUMNS =
-  "id, project_id, title, description, scheduled_date, due_time, priority, completed_at, position, assignee_id, created_by, created_at" as const;
+  "id, project_id, title, description, scheduled_date, due_time, priority, status, completed_at, position, assignee_id, created_by, created_at" as const;
 export type Task = Pick<
   Tables["tasks"]["Row"],
   | "id"
@@ -17,6 +18,7 @@ export type Task = Pick<
   | "scheduled_date"
   | "due_time"
   | "priority"
+  | "status"
   | "completed_at"
   | "position"
   | "assignee_id"
@@ -142,4 +144,103 @@ export function checkMeeting(m: { title: string; start_time: string | null; end_
   if (m.end_time && !m.start_time) return "Add a start time, or clear the end time.";
   if (m.end_time && m.start_time && m.end_time <= m.start_time) return "The meeting has to end after it starts.";
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// The Tasks board: a column per status (like a kanban board), with filters.
+// A to-do's day (scheduled_date) is its due date.
+// ---------------------------------------------------------------------------
+export const STATUSES: { key: TaskStatus; label: string; color: string }[] = [
+  { key: "open", label: "Open", color: "#8b8b8b" },
+  { key: "in_progress", label: "In progress", color: "#3b82f6" },
+  { key: "blocked", label: "Blocked", color: "#e5484d" },
+  { key: "done", label: "Done", color: "#1f9d6b" },
+];
+export const STATUS_LABEL = Object.fromEntries(STATUSES.map((s) => [s.key, s.label])) as Record<TaskStatus, string>;
+
+export function isDone(t: Pick<Task, "status" | "completed_at">): boolean {
+  return t.status === "done" || Boolean(t.completed_at);
+}
+
+/** What to change so a to-do has this status (Done and the tick always agree). */
+export function statusChange(status: TaskStatus, now = new Date()): { status: TaskStatus; completed_at: string | null } {
+  return { status, completed_at: status === "done" ? now.toISOString() : null };
+}
+
+export type TaskFilter = "all" | "open" | "today" | "week" | "overdue" | "done";
+export const TASK_FILTERS: { key: TaskFilter; label: string }[] = [
+  { key: "open", label: "Open" },
+  { key: "today", label: "Today" },
+  { key: "week", label: "This week" },
+  { key: "overdue", label: "Overdue" },
+  { key: "done", label: "Done" },
+  { key: "all", label: "All" },
+];
+
+export function isOverdue(t: Task, today: Day): boolean {
+  return !isDone(t) && t.scheduled_date !== null && t.scheduled_date < today;
+}
+
+/**
+ * The to-dos shown: by the chips (due today, due in the next 7 days, overdue,
+ * not done, done), by who they're for ("" = anyone, "none" = nobody), and by
+ * words in the name or notes.
+ */
+export function filterTasks(
+  tasks: Task[],
+  { filter, who, query, today }: { filter: TaskFilter; who: string; query: string; today: Day },
+): Task[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const weekEnd = addDays(today, 6);
+  return tasks.filter((t) => {
+    if (filter === "open" && isDone(t)) return false;
+    if (filter === "done" && !isDone(t)) return false;
+    if (filter === "today" && t.scheduled_date !== today) return false;
+    if (filter === "week" && !(t.scheduled_date && t.scheduled_date >= today && t.scheduled_date <= weekEnd)) return false;
+    if (filter === "overdue" && !isOverdue(t, today)) return false;
+    if (who === "none" ? t.assignee_id !== null : who && t.assignee_id !== who) return false;
+    if (words.length) {
+      const text = `${t.title} ${t.description ?? ""}`.toLowerCase();
+      if (!words.every((w) => text.includes(w))) return false;
+    }
+    return true;
+  });
+}
+
+/** Overdue first, then soonest due, then no due date; by priority within a day. */
+export function compareByDue(a: Task, b: Task): number {
+  if (a.scheduled_date && b.scheduled_date) return a.scheduled_date.localeCompare(b.scheduled_date) || compareTasks(a, b);
+  if (a.scheduled_date) return -1;
+  if (b.scheduled_date) return 1;
+  return compareTasks(a, b);
+}
+
+/** The board's columns, in order, each sorted (Done: most recently finished first). */
+export function boardColumns(tasks: Task[]): { status: TaskStatus; label: string; color: string; tasks: Task[] }[] {
+  return STATUSES.map((s) => ({
+    status: s.key,
+    label: s.label,
+    color: s.color,
+    tasks: tasks
+      .filter((t) => (isDone(t) ? "done" : t.status) === s.key)
+      .sort(
+        s.key === "done"
+          ? (a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? "") || compareByDue(a, b)
+          : compareByDue,
+      ),
+  }));
+}
+
+/** "No due date", "Due today", "Due Friday", "Overdue · 2 Dec", or "Done 2d ago". */
+export function dueLabel(t: Task, today: Day, timezone: string): { text: string; tone: "muted" | "today" | "overdue" } {
+  if (isDone(t)) {
+    if (!t.completed_at) return { text: "Done", tone: "muted" };
+    const day = dayInZone(t.completed_at, timezone);
+    const ago = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);
+    return { text: ago <= 0 ? "Done today" : ago === 1 ? "Done yesterday" : `Done ${ago}d ago`, tone: "muted" };
+  }
+  if (!t.scheduled_date) return { text: "No due date", tone: "muted" };
+  if (t.scheduled_date < today) return { text: `Overdue · ${dayShort(t.scheduled_date)}`, tone: "overdue" };
+  if (t.scheduled_date === today) return { text: "Due today", tone: "today" };
+  return { text: `Due ${dayLabel(t.scheduled_date, today)}`, tone: "muted" };
 }

@@ -6,6 +6,11 @@ import {
   checkTaskTitle,
   compareTasks,
   groupUpcoming,
+  boardColumns,
+  dueLabel,
+  filterTasks,
+  statusChange,
+  STATUS_LABEL,
   initials,
   personName,
   type Task,
@@ -16,7 +21,8 @@ const today = "2026-11-12";
 let i = 0;
 const task = (title: string, extra: Partial<Task> = {}): Task => ({
   id: title, project_id: "p", title, description: null, scheduled_date: today, due_time: null, priority: null,
-  completed_at: null, position: "a0", assignee_id: null, created_by: null, created_at: `2026-11-01T00:00:${String(i++).padStart(2, "0")}Z`, ...extra,
+  status: extra.completed_at ? "done" : "open", completed_at: null, position: "a0", assignee_id: null, created_by: null,
+  created_at: `2026-11-01T00:00:${String(i++).padStart(2, "0")}Z`, ...extra,
 });
 
 describe("groupUpcoming", () => {
@@ -108,5 +114,64 @@ describe("assigning to-dos", () => {
     expect(initials("  ")).toBe("?");
     expect(personName({ full_name: null, username: "test1" })).toBe("test1");
     expect(personName({ full_name: " ", username: null })).toBe("Invited person");
+  });
+});
+
+describe("the Tasks board", () => {
+  const T = "2026-11-30"; // a Monday
+  const tasks = [
+    task("Open, due today", { scheduled_date: T, priority: "low" }),
+    task("Open, due Friday", { scheduled_date: "2026-12-04" }),
+    task("Open, overdue", { scheduled_date: "2026-11-27", assignee_id: "me" }),
+    task("Open, no date", { scheduled_date: null }),
+    task("In progress, later", { status: "in_progress", scheduled_date: "2026-12-20", assignee_id: "sam" }),
+    task("Blocked", { status: "blocked", scheduled_date: null, description: "waiting on the MoU" }),
+    task("Done yesterday", { status: "done", completed_at: "2026-11-29T10:00:00Z", scheduled_date: "2026-11-27" }),
+    task("Done today", { status: "done", completed_at: "2026-11-30T09:00:00Z" }),
+    // Ticked off somewhere that only set completed_at: still counts as done.
+    task("Ticked off", { status: "open", completed_at: "2026-11-30T08:00:00Z" }),
+  ];
+  const names = (list: Task[]) => list.map((t) => t.title);
+  const f = (filter: Parameters<typeof filterTasks>[1]["filter"], who = "", query = "") =>
+    names(filterTasks(tasks, { filter, who, query, today: T }));
+
+  it("puts each to-do in its status column, soonest due first, overdue on top", () => {
+    const cols = boardColumns(tasks);
+    expect(cols.map((c) => c.label)).toEqual(["Open", "In progress", "Blocked", "Done"]);
+    expect(names(cols[0].tasks)).toEqual(["Open, overdue", "Open, due today", "Open, due Friday", "Open, no date"]);
+    expect(names(cols[1].tasks)).toEqual(["In progress, later"]);
+    expect(names(cols[2].tasks)).toEqual(["Blocked"]);
+    expect(names(cols[3].tasks)).toEqual(["Done today", "Ticked off", "Done yesterday"]);
+  });
+  it("filters like the chips say", () => {
+    expect(f("open")).toHaveLength(6);
+    expect(f("done")).toEqual(["Done yesterday", "Done today", "Ticked off"]);
+    expect(f("today")).toEqual(["Open, due today"]);
+    expect(f("week")).toEqual(["Open, due today", "Open, due Friday"]);
+    expect(f("overdue")).toEqual(["Open, overdue"]); // the done one isn't overdue
+    expect(f("all")).toHaveLength(tasks.length);
+  });
+  it("filters by who it's for and by words", () => {
+    expect(f("all", "me")).toEqual(["Open, overdue"]);
+    expect(f("open", "none")).toEqual(["Open, due today", "Open, due Friday", "Open, no date", "Blocked"]);
+    expect(f("all", "", "  MOU  ")).toEqual(["Blocked"]);
+    expect(f("all", "", "open friday")).toEqual(["Open, due Friday"]);
+  });
+  it("says when each is due", () => {
+    const label = (title: string) => dueLabel(tasks.find((t) => t.title === title)!, T, "Europe/London").text;
+    expect(label("Open, due today")).toBe("Due today");
+    expect(label("Open, due Friday")).toBe("Due Friday");
+    expect(label("Open, overdue")).toBe("Overdue · 27 Nov");
+    expect(label("Open, no date")).toBe("No due date");
+    expect(label("In progress, later")).toBe("Due Sun 20 Dec");
+    expect(label("Done today")).toBe("Done today");
+    expect(label("Done yesterday")).toBe("Done yesterday");
+    expect(dueLabel(task("x", { status: "done", completed_at: "2026-11-27T12:00:00Z" }), T, "UTC").text).toBe("Done 3d ago");
+  });
+  it("moving to Done ticks it off; anything else un-ticks it", () => {
+    const now = new Date("2026-11-30T12:00:00Z");
+    expect(statusChange("done", now)).toEqual({ status: "done", completed_at: "2026-11-30T12:00:00.000Z" });
+    expect(statusChange("blocked", now)).toEqual({ status: "blocked", completed_at: null });
+    expect(STATUS_LABEL.in_progress).toBe("In progress");
   });
 });

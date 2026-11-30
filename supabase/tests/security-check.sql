@@ -145,6 +145,17 @@ insert into public.tasks (project_id, title, assignee_id) values ('0e0e0000-0000
 select rls_check.ok(exists (select 1 from public.tasks where title = 'rlscheck for Dave'), '…or to an admin');
 select rls_check.refused($$insert into public.tasks (project_id, title, assignee_id) values ('0e0e0000-0000-4000-8000-0000000000a0', 'rlscheck for Bob', '0e0e0000-0000-4000-8000-000000000b0b')$$, 'a to-do cannot be assigned to someone who cannot open the project');
 select rls_check.refused($$update public.tasks set assignee_id = '0e0e0000-0000-4000-8000-000000000b0b' where title = 'rlscheck for Carol'$$, '…not even by editing an existing to-do');
+-- To-do status (migration 22): Done and completed_at always agree.
+update public.tasks set status = 'in_progress' where title = 'rlscheck for Carol';
+select rls_check.ok((select status = 'in_progress' and completed_at is null from public.tasks where title = 'rlscheck for Carol'), 'a member can move a to-do to In progress');
+update public.tasks set status = 'done' where title = 'rlscheck for Carol';
+select rls_check.ok((select completed_at is not null from public.tasks where title = 'rlscheck for Carol'), 'moving it to Done ticks it off');
+update public.tasks set completed_at = null where title = 'rlscheck for Carol';
+select rls_check.ok((select status = 'open' from public.tasks where title = 'rlscheck for Carol'), 'un-ticking it (Home, calendar, connector) puts it back in Open');
+update public.tasks set completed_at = now() where title = 'rlscheck for Carol';
+select rls_check.ok((select status = 'done' from public.tasks where title = 'rlscheck for Carol'), 'ticking it off moves it to Done');
+update public.tasks set status = 'blocked' where title = 'rlscheck for Carol';
+select rls_check.ok((select status = 'blocked' and completed_at is null from public.tasks where title = 'rlscheck for Carol'), 'moving it from Done to Blocked un-ticks it');
 select rls_check.ok(exists (select 1 from public.profiles where id = '0e0e0000-0000-4000-8000-00000000da7e'), 'a member can see admins'' names');
 select rls_check.ok(not exists (select 1 from public.profiles where id = '0e0e0000-0000-4000-8000-000000000b0b'), '…but not people who share no project with them');
 reset role;
