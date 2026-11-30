@@ -3,7 +3,7 @@
 ## What people get
 
 **Messages** (sidebar → Messages)
-- **Chats**: one-to-one, named groups, and one chat per project. Everyone who can open the project (its members and the admins) is in its chat from the moment it's started, and people join and leave with the project. They're told when a chat is started for them.
+- **Chats**: one-to-one, named groups, and one chat per project. Everyone who can open the project (its members and the admins) is in its chat from the moment it's started, and people join and leave with the project. They're told when a chat is started for them, or when they're added to one ("Sam added you to Chatoo Opticians"). The chat then appears in their Messages list saying "Sam added you", and the chat itself shows a "Sam added you" line.
 - **Who you can message**: people you share a project with, and admins.
 - **End-to-end encrypted**: messages, reactions and files are scrambled in the sender's browser. Only the people in the chat can unscramble them. The database, Supabase, Vercel, and anyone with the secret key or dashboard access only ever see scrambled text.
 - **Sending**: Enter sends, Shift+Enter starts a new line. Links are clickable.
@@ -25,6 +25,8 @@
 - **Group admins**: can rename the group and add or remove people. Anyone can leave.
 - **Security codes**: 60 digits you compare in person or on a call. If they match, nobody (not even the server) can be reading the chat. You can mark someone as verified. If their key later changes (for example, they chose "Start over"), a warning appears in your chats with them.
 - **Retrying**: if a message fails to send, it stays in the chat with **Retry** and **Discard** buttons.
+- **Closing notes**: the "hasn't opened Messages yet" and "end-to-end encrypted" notes in a chat have a ✕. This browser remembers that you closed them. The first comes back if the list of people changes.
+- **Whole history for newcomers**: someone added to a chat (or who has just set up Messages) can read everything said before, not just new messages.
 - **On a phone**: the chat list and the open chat each take the whole screen, with a Back button.
 
 **Notifications** (sidebar → Notifications, the bell on a phone)
@@ -56,7 +58,7 @@ The first time, Messages asks you to **set up secure messages** with a **message
 
 If someone forgets it, they choose **"Forgot your passphrase? Start over"**:
 - They get a new key, and their chats carry on.
-- Messages sent before can't be opened by them any more.
+- Older messages open again once a teammate in each chat has ProjectHub open (keys are shared again automatically).
 - Their teammates see a "new security code" warning.
 
 The lock button at the top of Messages has two options:
@@ -83,7 +85,7 @@ The code is in `src/lib/e2ee/`:
 - Each chat has a random AES-256 key per **key version** (`conversation_key_versions`).
 - That key is stored once per member in `conversation_keys`.
 - Each copy is locked with a key that only the sharer and that member can work out: ECDH → HKDF-SHA256. The HKDF info covers the chat, version, sharer, recipient and their key versions.
-- Any member can share the key with a newcomer. A browser does this every 20 seconds while the chat is open, and when people join.
+- Any member can share the key with a newcomer. `keys_to_share()` (migration 25) lists, in one call, every chat key version you hold that a member of your chats is missing. Every unlocked browser checks it every 30 seconds on any page (every 15 seconds on Messages) and shares what's missing. So newcomers get the **whole history**, not just new messages, as soon as any member has ProjectHub open.
 
 **Messages and reactions**
 - Encrypted with AES-256-GCM.
@@ -111,7 +113,7 @@ The code is in `src/lib/e2ee/`:
 | `user_keys` | public keys |
 | `key_backups` | locked private keys |
 | `conversations` | the chats |
-| `conversation_members` | who is in each chat |
+| `conversation_members` | who is in each chat, and who added them (`added_by`) |
 | `conversation_key_versions` | each chat's key versions |
 | `conversation_keys` | each chat key, locked per member |
 | `messages` | encrypted messages |
@@ -151,8 +153,6 @@ This works on the free plan, and every check goes through the same access rules.
 
 - **No push to phones when ProjectHub is closed**: desktop alerts need ProjectHub open in a tab. Real push needs a service worker and a push service.
 - **Message search only covers messages loaded in the chat**: "Search further back" loads more.
-- **People who haven't opened Messages yet can't read**: they can read messages once they set up and someone in the chat is online to share the key. Until then they see "Waiting for this message's key".
-- **Your recent chats share keys in the background**: while you have Messages open, your browser shares your newest chat keys with anyone in your 10 most recent chats who has just set up Messages (every 30 seconds).
-- **New members see recent history**: someone added to a group (or a project) can read messages sent with the chat's current key. Older keys aren't shared with them.
+- **People who haven't opened Messages yet can't read**: they can read everything once they set up and anyone in the chat has ProjectHub open in a browser where Messages is unlocked. Until then they see "Waiting for this message's key".
 - **The server could swap a public key**: a server that wanted to read messages could hand out a fake public key. That's what security codes are for, and the key-change warning catches it after the first conversation.
 - **Signing out doesn't lock Messages on that browser**: use "Lock messages here" on shared computers.

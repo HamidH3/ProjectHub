@@ -7,6 +7,7 @@ import { Loader2, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 import { MIN_PASSPHRASE } from "@/lib/e2ee/crypto";
 import type { Messenger } from "@/lib/e2ee/messenger";
+import { MESSAGES_LOCKED_EVENT } from "@/components/notifications/activity-context";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -93,6 +94,7 @@ export function PassphraseDialog({
             className="mt-3"
             onClick={async () => {
               await messenger.lock();
+              window.dispatchEvent(new Event(MESSAGES_LOCKED_EVENT));
               onLocked();
             }}
           >

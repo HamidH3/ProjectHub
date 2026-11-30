@@ -47,6 +47,11 @@ function when(iso: string | null, timezone: string): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: timezone, day: "numeric", month: "short" }).format(d);
 }
 
+// Someone added you, and nothing has been said since: say so in the list.
+function addedNow(c: ChatSummary): boolean {
+  return c.kind !== "direct" && !!c.added_by && c.unread === 0 && (!c.last_message_at || Date.parse(c.joined_at) >= Date.parse(c.last_message_at));
+}
+
 const KIND_LABEL: Record<string, string> = { direct: "", group: "Group", project: "Project chat" };
 
 export function ChatList({
@@ -56,7 +61,9 @@ export function ChatList({
   projects,
   timezone,
   onNew,
+  nameOf,
 }: {
+  nameOf: (id: string | null) => string;
   chats: ChatSummary[];
   selected: string | null;
   onSelect: (id: string) => void;
@@ -106,8 +113,14 @@ export function ChatList({
                     </span>
                   </span>
                   <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className="truncate">
-                      {KIND_LABEL[c.kind] ? `${KIND_LABEL[c.kind]} · ${c.members} people` : c.last_message_at ? "Encrypted chat" : "No messages yet"}
+                    <span className={cn("truncate", addedNow(c) && "font-medium text-primary")}>
+                      {addedNow(c)
+                        ? `${nameOf(c.added_by)} added you`
+                        : KIND_LABEL[c.kind]
+                          ? `${KIND_LABEL[c.kind]} · ${c.members} people`
+                          : c.last_message_at
+                            ? "Encrypted chat"
+                            : "No messages yet"}
                     </span>
                     {c.muted && <BellOff aria-label="Muted" className="size-3 shrink-0" />}
                     {c.unread > 0 && (

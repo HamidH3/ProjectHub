@@ -17,7 +17,7 @@ import { ActivityProvider, type Counts } from "@/components/notifications/activi
 import { NotificationBell } from "@/components/notifications/notification-bell";
 
 type Props = {
-  user: Pick<CurrentUser, "fullName" | "username" | "email" | "role" | "canCreateProjects" | "canUseMeetingBot">;
+  user: Pick<CurrentUser, "id" | "fullName" | "username" | "email" | "role" | "canCreateProjects" | "canUseMeetingBot">;
   projects: SidebarProject[];
   meetingsWaiting: number;
   unread: Counts;
@@ -38,7 +38,7 @@ export function AppShell({ user, projects, meetingsWaiting, unread, initiallyCol
   }
 
   return (
-    <ActivityProvider initial={unread}>
+    <ActivityProvider meId={user.id} initial={unread}>
     <SearchProvider projects={projects.filter((p) => !p.archived_at).map((p) => ({ id: p.id, name: p.name, color: p.color }))}>
     <div className="flex h-dvh overflow-hidden">
       {/* Desktop sidebar */}

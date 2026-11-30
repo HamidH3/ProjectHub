@@ -32,7 +32,7 @@ type DB = SupabaseClient<Database>;
 type Tables = Database["public"]["Tables"];
 export type RawMessage = Tables["messages"]["Row"];
 export type RawReaction = Tables["message_reactions"]["Row"];
-export type ChatMember = Pick<Tables["conversation_members"]["Row"], "user_id" | "role" | "last_read_at" | "joined_at" | "muted">;
+export type ChatMember = Pick<Tables["conversation_members"]["Row"], "user_id" | "role" | "last_read_at" | "joined_at" | "muted" | "added_by">;
 export type ChatSummary = Database["public"]["Functions"]["chat_list"]["Returns"][number];
 
 export const FILE_BUCKET = "message-files";
@@ -330,16 +330,52 @@ export class Messenger {
     }
   }
 
-  /** Shares the newest key with members who joined (or set up messages) since. Safe to call often. */
-  async shareWithNewcomers(chat: ChatInfo): Promise<void> {
-    if (!this.identity) return;
-    const newest = await this.newestVersion(chat.id);
-    if (newest === 0) return;
-    try {
-      await this.share(chat, newest, await this.chatKey(chat.id, newest));
-    } catch {
-      // You don't hold the newest key yourself; someone who does will share it.
+  /**
+   * Shares every chat key you hold (all versions, so the whole history) with
+   * members of your chats who don't have it yet: people just added, people who
+   * have just set up Messages, and people who started over with a new key.
+   * One quick database call finds what's missing; safe to call often.
+   * Returns how many keys were shared.
+   */
+  async shareMissing(): Promise<number> {
+    const me = this.identity;
+    if (!me) return 0;
+    const { data, error } = await this.db.rpc("keys_to_share");
+    if (error || !data?.length) return 0;
+    const rows = [];
+    for (const r of data) {
+      if (r.user_id === this.me && r.recipient_key === me.version) continue;
+      this.publicKeys.set(`${r.user_id}:${r.recipient_key}`, Promise.resolve(r.public_key));
+      let key: CryptoKey;
+      try {
+        key = await this.chatKey(r.conversation_id, r.version);
+      } catch {
+        continue;
+      }
+      const wrapped = await wrapChatKey(key, me.privateKey, r.public_key, {
+        conversationId: r.conversation_id,
+        version: r.version,
+        senderId: this.me,
+        senderKeyVersion: me.version,
+        recipientId: r.user_id,
+        recipientKeyVersion: r.recipient_key,
+      });
+      rows.push({
+        conversation_id: r.conversation_id,
+        version: r.version,
+        user_id: r.user_id,
+        recipient_key: r.recipient_key,
+        wrapped_key: wrapped.wrapped,
+        iv: wrapped.iv,
+        wrapped_by: this.me,
+        wrapped_by_key: me.version,
+      });
     }
+    if (!rows.length) return 0;
+    const { error: saveError } = await this.db
+      .from("conversation_keys")
+      .upsert(rows, { onConflict: "conversation_id,version,user_id,recipient_key", ignoreDuplicates: true });
+    return saveError ? 0 : rows.length;
   }
 
   // -------------------------------------------------------------------------
@@ -455,7 +491,7 @@ export class Messenger {
   async members(chatId: string): Promise<ChatMember[]> {
     const { data, error } = await this.db
       .from("conversation_members")
-      .select("user_id, role, last_read_at, joined_at, muted")
+      .select("user_id, role, last_read_at, joined_at, muted, added_by")
       .eq("conversation_id", chatId);
     if (error) throw new Error("offline");
     return data ?? [];

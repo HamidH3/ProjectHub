@@ -5,7 +5,7 @@
 // receipts every few seconds while you're looking, and sends through an
 // "outbox" so a message that fails to send can be retried without retyping.
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ChevronDown, ChevronUp, Info, Loader2, Search, ShieldCheck, TriangleAlert, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ChevronDown, ChevronUp, Info, Loader2, Search, ShieldCheck, TriangleAlert, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { newId, type Attachment, type MessageBody, type TaskCard } from "@/lib/e2ee/crypto";
 import type { ChatMember, ChatSummary, Message, Messenger, Reaction } from "@/lib/e2ee/messenger";
@@ -50,6 +50,38 @@ type Props = {
   onLeft: () => void;
 };
 
+function recall(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Private browsing: hidden until the page reloads.
+  }
+}
+
+type JoinEvent = { at: string; by: string; who: string[] };
+
+// "Sam added you" lines: people added by someone else, grouped when added together.
+function joinEvents(members: ChatMember[]): JoinEvent[] {
+  const out: JoinEvent[] = [];
+  const added = members
+    .filter((m) => m.added_by && m.added_by !== m.user_id)
+    .sort((a, b) => Date.parse(a.joined_at) - Date.parse(b.joined_at));
+  for (const m of added) {
+    const last = out[out.length - 1];
+    if (last && last.by === m.added_by && Date.parse(m.joined_at) - Date.parse(last.at) < 5000) last.who.push(m.user_id);
+    else out.push({ at: m.joined_at, by: m.added_by!, who: [m.user_id] });
+  }
+  return out;
+}
+
 function mergeReactions(list: Reaction[], fresh: Reaction[]): Reaction[] {
   if (!fresh.length) return list;
   const map = new Map(list.map((r) => [`${r.messageId}:${r.userId}`, r]));
@@ -83,6 +115,9 @@ export function Thread({ messenger, chat, me, contacts, projects, timezone, name
   const [muted, setMuted] = useState(chat.muted);
   const [dragging, setDragging] = useState(false);
   const [below, setBelow] = useState(false); // new messages below while scrolled up
+  // Notes you closed with ✕ (remembered in this browser).
+  const [hideNote, setHideNote] = useState(() => recall("ph:hide-e2ee-note") === "1");
+  const [hiddenNoKey, setHiddenNoKey] = useState(() => recall(`ph:hide-nokey:${chat.id}`));
 
   const listRef = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
@@ -96,6 +131,9 @@ export function Thread({ messenger, chat, me, contacts, projects, timezone, name
   const marked = useRef(EPOCH);
   const alive = useRef(true);
   const fileUrls = useRef(new Map<string, Promise<string>>());
+
+  // The "hasn't opened Messages" note comes back if the list of people changes.
+  const noKeyId = [...noKey].sort().join(",");
 
   const others = useMemo(() => members.filter((m) => m.user_id !== me.id), [members, me.id]);
   const memberOptions = useMemo(() => others.map((m) => ({ id: m.user_id, name: nameOf(m.user_id) })), [others, nameOf]);
@@ -123,11 +161,9 @@ export function Thread({ messenger, chat, me, contacts, projects, timezone, name
     };
   }, []);
 
-  const info = (list: ChatMember[]) => ({ id: chat.id, minKeyVersion: chat.min_key_version, memberIds: list.map((m) => m.user_id) });
-
   const checkKeys = useEffectEvent(async (list: ChatMember[]) => {
     const ids = list.map((m) => m.user_id);
-    void messenger.shareWithNewcomers(info(list));
+    void messenger.shareMissing().catch(() => 0);
     const [changed, keys] = await Promise.all([messenger.keyChanges(ids), messenger.latestKeys(ids.filter((u) => u !== me.id))]);
     if (!alive.current) return;
     setKeyChanged(changed);
@@ -407,6 +443,7 @@ export function Thread({ messenger, chat, me, contacts, projects, timezone, name
   }
 
   // ---- what to show ----
+  const events = useMemo(() => (chat.kind === "direct" ? [] : joinEvents(members)), [chat.kind, members]);
   const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
   const reactionGroups = useMemo(() => {
     const out = new Map<string, ReactionGroup[]>();
@@ -554,10 +591,24 @@ export function Thread({ messenger, chat, me, contacts, projects, timezone, name
             }}
           />
         )}
-        {noKey.length > 0 && (
-          <p className="shrink-0 border-b border-border bg-muted/50 px-4 py-1.5 text-xs text-muted-foreground">
-            {noKey.map((u) => nameOf(u)).join(", ")} {noKey.length === 1 ? "hasn't" : "haven't"} opened Messages yet. They&apos;ll be able to read new messages once they do.
-          </p>
+        {noKey.length > 0 && hiddenNoKey !== noKeyId && (
+          <div className="flex shrink-0 items-start gap-2 border-b border-border bg-muted/50 px-4 py-1.5 text-xs text-muted-foreground">
+            <p className="min-w-0 flex-1">
+              {noKey.map((u) => nameOf(u)).join(", ")} {noKey.length === 1 ? "hasn't" : "haven't"} opened Messages yet. They&apos;ll be able to read the whole chat once they do.
+            </p>
+            <button
+              type="button"
+              aria-label="Hide this message"
+              title="Hide"
+              onClick={() => {
+                setHiddenNoKey(noKeyId);
+                remember(`ph:hide-nokey:${chat.id}`, noKeyId);
+              }}
+              className="inline-flex size-5 shrink-0 items-center justify-center rounded hover:bg-background hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
         )}
 
         <div ref={listRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto py-3" role="log" aria-label="Messages" aria-live="polite">
@@ -590,14 +641,31 @@ export function Thread({ messenger, chat, me, contacts, projects, timezone, name
                   </Button>
                 </div>
               ) : (
-                <p className="mx-auto mb-3 flex max-w-md items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                  <ShieldCheck className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  Messages and files in this chat are end-to-end encrypted. Only the people in it can read them.
-                </p>
+                !hideNote && (
+                  <div className="mx-auto mb-3 flex max-w-md items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                    <ShieldCheck className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <p className="min-w-0 flex-1">Messages and files in this chat are end-to-end encrypted. Only the people in it can read them.</p>
+                    <button
+                      type="button"
+                      aria-label="Hide this note"
+                      title="Hide (for all chats)"
+                      onClick={() => {
+                        setHideNote(true);
+                        remember("ph:hide-e2ee-note", "1");
+                      }}
+                      className="inline-flex size-5 shrink-0 items-center justify-center rounded hover:bg-background hover:text-foreground"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                )
               )}
               {messages.length === 0 && outbox.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No messages yet. Say hello.</p>}
               {messages.map((m, i) => {
                 const prev = messages[i - 1];
+                const joins = events.filter(
+                  (e) => Date.parse(e.at) <= Date.parse(m.createdAt) && (!prev || Date.parse(e.at) > Date.parse(prev.createdAt)) && (i > 0 || !more),
+                );
                 const day = dayFmt.format(new Date(m.createdAt));
                 const newDay = !prev || dayFmt.format(new Date(prev.createdAt)) !== day;
                 const first = newDay || !prev || !sameGroup(prev, m) || !!m.replyTo;
@@ -611,6 +679,9 @@ export function Thread({ messenger, chat, me, contacts, projects, timezone, name
                         <span className="h-px flex-1 bg-border" />
                       </div>
                     )}
+                    {joins.map((e) => (
+                      <JoinLine key={`${e.at}-${e.by}`} event={e} meId={me.id} nameOf={nameOf} />
+                    ))}
                     <MessageRow
                       message={m}
                       mine={m.senderId === me.id}
@@ -649,6 +720,11 @@ export function Thread({ messenger, chat, me, contacts, projects, timezone, name
                   </Fragment>
                 );
               })}
+              {events
+                .filter((e) => !messages.length || Date.parse(e.at) > Date.parse(messages[messages.length - 1].createdAt))
+                .map((e) => (
+                  <JoinLine key={`${e.at}-${e.by}`} event={e} meId={me.id} nameOf={nameOf} />
+                ))}
               {outbox.map((o) => (
                 <div key={o.id} className="flex gap-3 px-3 py-1 opacity-80" data-outgoing>
                   <div className="w-9 shrink-0" />
@@ -750,5 +826,19 @@ export function Thread({ messenger, chat, me, contacts, projects, timezone, name
         <DeleteMessageDialog message={deleting} onClose={() => setDeleting(null)} onDelete={(m) => void remove(m)} />
       </div>
     </FileOpenerContext>
+  );
+}
+
+function JoinLine({ event, meId, nameOf }: { event: JoinEvent; meId: string; nameOf: (id: string | null) => string }) {
+  const by = event.by === meId ? "You" : nameOf(event.by);
+  const names = event.who.map((u) => (u === meId ? "you" : nameOf(u)));
+  const shown = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+  return (
+    <p className="my-2 flex items-center justify-center gap-1.5 px-4 text-center text-xs text-muted-foreground" data-join-line>
+      <UserPlus className="size-3.5 shrink-0" />
+      <span>
+        <b className="font-medium text-foreground">{by}</b> added {shown}
+      </span>
+    </p>
   );
 }

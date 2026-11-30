@@ -241,6 +241,7 @@ export type Database = {
       }
       conversation_members: {
         Row: {
+          added_by: string | null
           conversation_id: string
           joined_at: string
           last_read_at: string
@@ -249,6 +250,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          added_by?: string | null
           conversation_id: string
           joined_at?: string
           last_read_at?: string
@@ -257,6 +259,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          added_by?: string | null
           conversation_id?: string
           joined_at?: string
           last_read_at?: string
@@ -265,6 +268,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "conversation_members_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "conversation_members_conversation_id_fkey"
             columns: ["conversation_id"]
@@ -1435,7 +1445,9 @@ export type Database = {
       chat_list: {
         Args: never
         Returns: {
+          added_by: string
           id: string
+          joined_at: string
           kind: string
           last_message_at: string
           members: number
@@ -1459,6 +1471,16 @@ export type Database = {
       hit_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
+      }
+      keys_to_share: {
+        Args: never
+        Returns: {
+          conversation_id: string
+          public_key: string
+          recipient_key: number
+          user_id: string
+          version: number
+        }[]
       }
       message_contacts: {
         Args: never

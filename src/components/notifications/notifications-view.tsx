@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { AtSign, Bell, BellOff, CheckCheck, CircleCheck, ListTodo, MoreHorizontal, Trash2, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { dayGroup, notificationAction, notificationHref } from "@/lib/notification-links";
+import { dayGroup, notificationAction, notificationHref, notificationJoiner } from "@/lib/notification-links";
 import type { NotificationItem } from "@/lib/notifications";
 import { ProjectDot } from "@/components/projects/project-dot";
 import { Button } from "@/components/ui/button";
@@ -186,7 +186,7 @@ export function NotificationsView({ initial, timezone }: { initial: Notification
                   <button type="button" onClick={() => open(n)} className="min-w-0 flex-1 text-left outline-none focus-visible:underline">
                     <span className="block text-sm">
                       <span className={cn(!n.read_at && "font-semibold")}>{notificationAction(n.kind, n.actor)}</span>
-                      {n.kind === "mention" ? " in " : ": "}
+                      {notificationJoiner(n.kind)}
                       <span className="font-medium">{n.title}</span>
                     </span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">

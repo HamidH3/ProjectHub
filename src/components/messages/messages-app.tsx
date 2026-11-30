@@ -2,7 +2,7 @@
 
 // The Messages tab: your chats on the left, the open chat on the right (one at
 // a time on a phone). Unlocks your messages key first.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, LockKeyhole, MessageSquarePlus, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
@@ -18,8 +18,7 @@ import { Thread } from "@/components/messages/thread";
 import { PassphraseDialog } from "@/components/messages/passphrase-dialog";
 
 const LIST_POLL_MS = 4_000;
-const SHARE_EVERY_MS = 30_000;
-const SHARE_CHATS = 10;
+const SHARE_EVERY_MS = 15_000;
 
 export type MessagesProps = {
   me: { id: string; name: string };
@@ -80,31 +79,16 @@ export function MessagesApp({ me, timezone, initialChats, contacts, people, proj
     }, LIST_POLL_MS);
     return () => window.clearInterval(timer);
   }, [reloadChats]);
-  // In the background, share your newest chat keys with anyone in your recent
-  // chats who has just set up Messages, so they can read straight away (not
-  // only once someone opens that chat).
-  const latestChats = useRef(chats);
-  useEffect(() => {
-    latestChats.current = chats;
-  }, [chats]);
+  // In the background, share your chat keys (the whole history) with anyone in
+  // your chats who doesn't have them yet: people just added, or just set up.
   useEffect(() => {
     if (keyState !== "ready") return;
-    let alive = true;
-    const share = async () => {
-      const recent = latestChats.current.filter((c) => c.last_message_at).slice(0, SHARE_CHATS);
-      for (const c of recent) {
-        if (!alive || document.hidden) return;
-        try {
-          await messenger.shareWithNewcomers(await messenger.info(c.id));
-        } catch {
-          // Try again next round.
-        }
-      }
+    const share = () => {
+      if (!document.hidden) void messenger.shareMissing().catch(() => 0);
     };
-    const first = window.setTimeout(() => void share(), 2000);
-    const timer = window.setInterval(() => void share(), SHARE_EVERY_MS);
+    const first = window.setTimeout(share, 1000);
+    const timer = window.setInterval(share, SHARE_EVERY_MS);
     return () => {
-      alive = false;
       window.clearTimeout(first);
       window.clearInterval(timer);
     };
@@ -179,7 +163,7 @@ export function MessagesApp({ me, timezone, initialChats, contacts, people, proj
             </Button>
           </div>
         </div>
-        <ChatList chats={chats} selected={selected} onSelect={(id) => select(id)} projects={projects} timezone={timezone} onNew={() => setNewOpen(true)} />
+        <ChatList chats={chats} selected={selected} onSelect={(id) => select(id)} projects={projects} timezone={timezone} onNew={() => setNewOpen(true)} nameOf={nameOf} />
       </aside>
 
       <section aria-label={chat ? `Chat: ${chat.title ?? "chat"}` : "No chat open"} className={cn("min-w-0 flex-1", !chat && "max-md:hidden")}>

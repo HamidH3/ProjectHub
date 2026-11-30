@@ -50,16 +50,20 @@ export function notificationAction(kind: string, actor: string | null): string {
     case "mention":
       return `${who} mentioned you`;
     case "added_to_chat":
-      return `${who} added you to a chat`;
+      return `${who} added you to`;
     default:
       return `${who} did something`;
   }
 }
 
+/** What goes between the action and the title: "mentioned you in X", "added you to X", "gave you a to-do: X". */
+export function notificationJoiner(kind: string): string {
+  return kind === "mention" ? " in " : kind === "added_to_chat" ? " " : ": ";
+}
+
 /** The full sentence for pop-ups and desktop alerts. */
 export function notificationSentence(n: Pick<NotificationRow, "kind" | "title">, actor: string | null): string {
-  const where = n.kind === "mention" ? ` in ${n.title}` : `: ${n.title}`;
-  return `${notificationAction(n.kind, actor)}${where}`;
+  return `${notificationAction(n.kind, actor)}${notificationJoiner(n.kind)}${n.title}`;
 }
 
 /** "Today", "Yesterday" or a date, for grouping the list. */

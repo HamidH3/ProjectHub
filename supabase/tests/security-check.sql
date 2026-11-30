@@ -546,6 +546,17 @@ select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
 select rls_check.ok((select count(*) from public.notifications where kind = 'added_to_chat' and conversation_id = current_setting('rls.pchat')::uuid) = 0, 'whoever starts it is not notified');
 select rls_check.refused($$select public.open_project_chat('0e0e0000-0000-4000-8000-0000000000b0')$$, 'you cannot open the chat of a project you are not on');
 
+-- Sharing chat keys with newcomers (migration 25)
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000ca01', 'aal2');
+insert into public.user_keys (user_id, version, public_key) values ('0e0e0000-0000-4000-8000-00000000ca01', 1, repeat('C', 88));
+select rls_check.refused($$update public.conversation_members set added_by = '0e0e0000-0000-4000-8000-00000000ca01' where user_id = '0e0e0000-0000-4000-8000-00000000ca01'$$, 'nobody can change who added them to a chat');
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
+select rls_check.ok((select added_by from public.conversation_members where conversation_id = current_setting('rls.pchat')::uuid and user_id = '0e0e0000-0000-4000-8000-00000000ca01') = '0e0e0000-0000-4000-8000-00000000a11c', 'the database records who added each person');
+select rls_check.ok((select added_by from public.chat_list() where id = current_setting('rls.pchat')::uuid) is null, '…and you are not shown as having added yourself');
+select rls_check.act_as('0e0e0000-0000-4000-8000-000000000b0b', 'aal2');
+select rls_check.ok(not exists (select 1 from public.keys_to_share()), 'people outside a chat are never asked to share its keys');
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
+
 -- To-do notifications
 insert into public.tasks (project_id, title, assignee_id, created_by) values ('0e0e0000-0000-4000-8000-0000000000a0', 'rlscheck notify Carol', '0e0e0000-0000-4000-8000-00000000ca01', '0e0e0000-0000-4000-8000-00000000a11c');
 insert into public.tasks (project_id, title, assignee_id) values ('0e0e0000-0000-4000-8000-0000000000a0', 'rlscheck Alice for herself', '0e0e0000-0000-4000-8000-00000000a11c');

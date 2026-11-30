@@ -104,6 +104,7 @@ describe("notifications", () => {
     expect(notificationAction("task_done", null)).toBe("Someone finished a to-do");
     expect(notificationSentence({ kind: "mention", title: "Launch team" }, "Sam")).toBe("Sam mentioned you in Launch team");
     expect(notificationSentence({ kind: "task_assigned", title: "Call Zeiss" }, "Sam")).toBe("Sam gave you a to-do: Call Zeiss");
+    expect(notificationSentence({ kind: "added_to_chat", title: "Chatoo Opticians" }, "Sam")).toBe("Sam added you to Chatoo Opticians");
   });
 
   it("group by day in your time zone", () => {

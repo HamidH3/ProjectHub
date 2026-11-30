@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { notificationHref, notificationSentence, type NotificationRow } from "@/lib/notification-links";
 import { personName } from "@/lib/schedule";
+import { Messenger } from "@/lib/e2ee/messenger";
 
 export type Counts = { messages: number; notifications: number };
 
@@ -28,6 +29,7 @@ export function useActivity(): ActivityValue {
 
 const POLL_MS = 15_000;
 export const ACTIVITY_EVENT = "projecthub:activity";
+export const MESSAGES_LOCKED_EVENT = "projecthub:messages-locked";
 const ALERTS_KEY = "projecthub:desktop-alerts";
 
 /** Tell the sidebar something was read (any component can call this). */
@@ -65,8 +67,9 @@ function showDesktop(title: string, body: string, href: string, tag: string, go:
   }
 }
 
-export function ActivityProvider({ initial, children }: { initial: Counts; children: React.ReactNode }) {
+export function ActivityProvider({ meId, initial, children }: { meId: string; initial: Counts; children: React.ReactNode }) {
   const supabase = useMemo(() => createClient(), []);
+  const messenger = useMemo(() => new Messenger(supabase, meId), [supabase, meId]);
   const router = useRouter();
   const pathname = usePathname();
   const [counts, setCounts] = useState(initial);
@@ -181,6 +184,35 @@ export function ActivityProvider({ initial, children }: { initial: Counts; child
       document.removeEventListener("visibilitychange", visible);
     };
   }, []);
+
+  // On any page: if Messages is unlocked in this browser, share chat keys with
+  // people who are missing them (someone just added to a project chat, or just
+  // set up Messages), so they can read the whole chat without waiting for
+  // anyone to open it. Nothing is shared if this browser isn't unlocked.
+  useEffect(() => {
+    let checkedAt = 0;
+    const share = async () => {
+      if (document.hidden) return;
+      try {
+        if (!messenger.ready && Date.now() - checkedAt > 5 * 60_000) {
+          checkedAt = Date.now();
+          await messenger.status();
+        }
+        if (messenger.ready) await messenger.shareMissing();
+      } catch {
+        // Try again next time.
+      }
+    };
+    const locked = () => void messenger.lock();
+    window.addEventListener(MESSAGES_LOCKED_EVENT, locked);
+    const first = window.setTimeout(() => void share(), 3000);
+    const timer = window.setInterval(() => void share(), 30_000);
+    return () => {
+      window.removeEventListener(MESSAGES_LOCKED_EVENT, locked);
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, [messenger]);
 
   const refresh = useCallback(() => activityChanged(), []);
   const value = useMemo(() => ({ counts, refresh }), [counts, refresh]);

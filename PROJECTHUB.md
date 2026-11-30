@@ -186,7 +186,7 @@ projecthub/
 ├─ vitest.config.mts, tests/unit/*.test.ts   ← automated tests
 ├─ .github/workflows/checks.yml ← GitHub runs the checks on every push
 ├─ supabase/
-│  ├─ migrations/               ← the 24 database changes, applied in order
+│  ├─ migrations/               ← the 25 database changes, applied in order
 │  └─ tests/security-check.sql  ← paste into Supabase SQL Editor to test the rules
 └─ src/
    ├─ proxy.ts                  ← runs before every page: refreshes the login, sends logged-out people to /login
@@ -389,7 +389,7 @@ one version); Vitest needing `@types/node@22`.
 
 ## 9. Database
 
-24 migrations in `supabase/migrations/`, applied in order:
+25 migrations in `supabase/migrations/`, applied in order:
 
 1. `20261111220000_schema.sql`: tables, enums, triggers (new user → profile; role and projects from the invitation)
 2. `20261111220100_security.sql`: RLS on everything, 2FA rule, logged-out lockout, rate-limit function
@@ -447,7 +447,11 @@ one version); Vitest needing `@types/node@22`.
     docs/MESSAGING.md
 24. `20261202120000_project_chats_for_everyone.sql`: a project chat includes the admins as well as
     the project's members from the start (and follows role changes); starting one, or being added
-    to one or a group, sends an "added you to a chat" notification
+    to one or a group, sends an "added you to …" notification
+25. `20261203120000_chat_history_for_newcomers.sql`: `conversation_members.added_by` ("Sam added you"
+    in the chat list and the chat); `chat_list()` returns who added you and puts new chats on top;
+    `keys_to_share()` lists chat keys (all versions) your chats' members are missing, so every
+    unlocked browser shares them in the background and newcomers can read the whole history
 
 **Tables**: `profiles`, `projects`, `project_members`, `notes`, `tasks`, `meetings`, `files`,
 `folders`, `invitations`, `activity_logs`, `project_views`, `app_settings`, `rate_limits`,
@@ -543,8 +547,8 @@ See **TESTING.md**. In short:
 - On phones the text re-wraps (it would be too small otherwise), so ink drawn next to a line of
   text can sit slightly off it there. On computers everything scales together.
 - Messages: no push to phones while ProjectHub is closed (desktop alerts need it open in a tab);
-  search in a chat covers the messages loaded; someone new to Messages reads once a teammate in the
-  chat is online to share the key; signing out doesn't lock Messages on that browser ("Lock messages
+  search in a chat covers the messages loaded; someone new to a chat reads the whole history once any member has ProjectHub
+  open (keys are shared in the background, `keys_to_share()`); signing out doesn't lock Messages on that browser ("Lock messages
   here" does). Polling (2.5 s in an open chat, 4 s chat list, 15 s badges), not Realtime.
 
 **Ideas offered, not built yet**: drag to-dos between days; repeating to-dos and meetings;
@@ -612,13 +616,13 @@ All built 6–13 November 2026 with Claude, step by step:
     to-dos from messages, security codes) and Notifications (to-dos given/finished, mentions,
     groups; badges, pop-ups, desktop alerts; links open the to-do)
 
-Now: 24 database changes, 209 automated tests, the database security check, and browser runs
+Now: 25 database changes, 209 automated tests, the database security check, and browser runs
 against the practice database: connector (38 steps), meeting recorder (56 + 4 retry), notes after
 switching tabs (23), permissions (29), project creators (16), live notes/download/expand (29),
 pictures/layout/right-click/double-click/hiding (40), Outlook calendar (46, against stand-ins for
 Microsoft; real Microsoft sign-in still needs trying on the live site), Tasks board (36),
 Messages and notifications with four people in separate browsers (72), project chats reaching
-everyone (9).
+everyone (9), newcomers reading the whole history (13).
 
 ---
 
