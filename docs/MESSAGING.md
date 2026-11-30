@@ -3,7 +3,7 @@
 ## What people get
 
 **Messages** (sidebar → Messages)
-- **Chats**: one-to-one, named groups, and one chat per project. Everyone on the project is in its chat, and people join and leave with the project.
+- **Chats**: one-to-one, named groups, and one chat per project. Everyone who can open the project (its members and the admins) is in its chat from the moment it's started, and people join and leave with the project. They're told when a chat is started for them.
 - **Who you can message**: people you share a project with, and admins.
 - **End-to-end encrypted**: messages, reactions and files are scrambled in the sender's browser. Only the people in the chat can unscramble them. The database, Supabase, Vercel, and anyone with the secret key or dashboard access only ever see scrambled text.
 - **Sending**: Enter sends, Shift+Enter starts a new line. Links are clickable.
@@ -33,7 +33,7 @@ You get a notification when:
 - a to-do is given to you (when it's created for you, or reassigned to you)
 - a to-do you added, or that was for you, is finished by someone else
 - someone @mentions you
-- someone adds you to a group
+- someone adds you to a group, or starts a chat for a project you're on
 
 How they reach you:
 - **Pop-ups**: these appear on any page within about 15 seconds. "Open to-do" goes straight to the to-do: its project's Tasks page opens with that to-do's window already open.
@@ -119,7 +119,7 @@ The code is in `src/lib/e2ee/`:
 | `notifications` | notifications |
 
 **Who can do what**
-- Only members can read a chat and its keys, messages, reactions and files. **Admins can't read other people's chats.** The one exception: an admin can open any project's chat, the same way they can open any project. Opening it makes them a visible member.
+- Only members can read a chat and its keys, messages, reactions and files. **Admins can't read other people's chats.** The one exception: admins are in every project's chat, the same way they can open every project. They show as members.
 - Messages:
   - are sent as yourself: the database fills in the sender and time
   - must use a current key that you hold
@@ -142,7 +142,7 @@ The code is in `src/lib/e2ee/`:
 
 **Polling, not Realtime**
 - An open chat checks every 2.5 seconds while you're looking.
-- The chat list checks every 10 seconds.
+- The chat list checks every 4 seconds.
 - The badges check every 15 seconds.
 
 This works on the free plan, and every check goes through the same access rules.
@@ -152,6 +152,7 @@ This works on the free plan, and every check goes through the same access rules.
 - **No push to phones when ProjectHub is closed**: desktop alerts need ProjectHub open in a tab. Real push needs a service worker and a push service.
 - **Message search only covers messages loaded in the chat**: "Search further back" loads more.
 - **People who haven't opened Messages yet can't read**: they can read messages once they set up and someone in the chat is online to share the key. Until then they see "Waiting for this message's key".
+- **Your recent chats share keys in the background**: while you have Messages open, your browser shares your newest chat keys with anyone in your 10 most recent chats who has just set up Messages (every 30 seconds).
 - **New members see recent history**: someone added to a group (or a project) can read messages sent with the chat's current key. Older keys aren't shared with them.
 - **The server could swap a public key**: a server that wanted to read messages could hand out a fake public key. That's what security codes are for, and the key-change warning catches it after the first conversation.
 - **Signing out doesn't lock Messages on that browser**: use "Lock messages here" on shared computers.

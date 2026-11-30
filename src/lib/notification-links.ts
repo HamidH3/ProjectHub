@@ -50,7 +50,7 @@ export function notificationAction(kind: string, actor: string | null): string {
     case "mention":
       return `${who} mentioned you`;
     case "added_to_chat":
-      return `${who} added you to a group`;
+      return `${who} added you to a chat`;
     default:
       return `${who} did something`;
   }

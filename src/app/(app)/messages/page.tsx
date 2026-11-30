@@ -13,7 +13,7 @@ export default async function MessagesPage({ searchParams }: PageProps<"/message
   const message = typeof query.message === "string" ? query.message : null;
   return (
     <MessagesApp
-      key={user.id}
+      key={`${user.id}:${chat ?? ""}:${message ?? ""}`}
       me={{ id: user.id, name: user.fullName || user.username || "You" }}
       timezone={user.timezone}
       initialChats={data.chats}

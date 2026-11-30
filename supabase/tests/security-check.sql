@@ -507,7 +507,9 @@ select rls_check.ok((select count(*) from storage.objects where bucket_id = 'mes
 select rls_check.ok((select count(*) from public.notifications) = 0, 'mentioning someone outside the chat does not notify them');
 select rls_check.refused($$insert into public.messages (id, conversation_id, key_version, iv, ciphertext) values (gen_random_uuid(), current_setting('rls.chat')::uuid, 1, 'iv', 'x')$$, '…and they cannot post into it');
 select rls_check.act_as('0e0e0000-0000-4000-8000-00000000da7e', 'aal2');
-select rls_check.ok(not exists (select 1 from public.messages), 'admins cannot read other people''s chats either');
+-- (Admins are in every PROJECT chat, so on a real database Dave can see those; this is about the test's one-to-one chat.)
+select rls_check.ok(not exists (select 1 from public.messages where conversation_id = current_setting('rls.chat')::uuid), 'admins cannot read other people''s one-to-one chats');
+select rls_check.ok(not exists (select 1 from public.conversation_keys where conversation_id = current_setting('rls.chat')::uuid), '…or their keys');
 
 -- Deleting a message
 select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
@@ -531,7 +533,17 @@ select rls_check.ok((select min_key_version from public.conversations where id =
 
 -- Project chat follows the project's members
 select set_config('rls.pchat', public.open_project_chat('0e0e0000-0000-4000-8000-0000000000a0')::text, true);
-select rls_check.ok((select count(*) from public.conversation_members where conversation_id = current_setting('rls.pchat')::uuid) = 2, 'a project chat includes everyone on the project');
+select rls_check.ok((select count(*) from public.conversation_members where conversation_id = current_setting('rls.pchat')::uuid
+  and user_id in ('0e0e0000-0000-4000-8000-00000000a11c', '0e0e0000-0000-4000-8000-00000000ca01', '0e0e0000-0000-4000-8000-00000000da7e')) = 3
+  and not exists (select 1 from public.conversation_members where conversation_id = current_setting('rls.pchat')::uuid and user_id = '0e0e0000-0000-4000-8000-000000000b0b'),
+  'a project chat includes everyone on the project and the admins, and nobody else');
+select rls_check.ok(not exists (select 1 from public.profiles p where p.role = 'admin' and not exists (
+  select 1 from public.conversation_members m where m.conversation_id = current_setting('rls.pchat')::uuid and m.user_id = p.id)), '…every admin');
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000ca01', 'aal2');
+select rls_check.ok(exists (select 1 from public.chat_list() where id = current_setting('rls.pchat')::uuid), 'it shows in teammates'' chat lists without them opening it');
+select rls_check.ok((select count(*) from public.notifications where kind = 'added_to_chat' and conversation_id = current_setting('rls.pchat')::uuid) = 1, '…and they are told it was started');
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
+select rls_check.ok((select count(*) from public.notifications where kind = 'added_to_chat' and conversation_id = current_setting('rls.pchat')::uuid) = 0, 'whoever starts it is not notified');
 select rls_check.refused($$select public.open_project_chat('0e0e0000-0000-4000-8000-0000000000b0')$$, 'you cannot open the chat of a project you are not on');
 
 -- To-do notifications
@@ -564,6 +576,7 @@ select rls_check.ok(not exists (select 1 from public.conversation_members where 
 select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
 update public.profiles set role = 'member' where id = '0e0e0000-0000-4000-8000-00000000da7e';
 select rls_check.ok((select assignee_id from public.tasks where title = 'rlscheck for Dave') is null, 'an admin who becomes a member loses to-dos in projects they are not on');
+select rls_check.ok(not exists (select 1 from public.conversation_members where conversation_id = current_setting('rls.pchat')::uuid and user_id = '0e0e0000-0000-4000-8000-00000000da7e'), '…and leaves the chats of projects they are not on');
 
 -- Storage bucket settings
 select rls_check.ok((select not public from storage.buckets where id = 'project-files'), 'the project-files bucket is private');

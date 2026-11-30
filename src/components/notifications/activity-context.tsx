@@ -140,11 +140,16 @@ export function ActivityProvider({ initial, children }: { initial: Counts; child
       const onMessages = pathname === "/messages";
       if (next.messages > last.current.messages && !(onMessages && !document.hidden)) {
         const extra = next.messages - last.current.messages;
-        const text = extra === 1 ? "You have a new message" : `You have ${extra} new messages`;
+        // Which chat (the newest with unread messages, not muted), so "Open" goes straight to it.
+        const { data: chats } = await supabase.rpc("chat_list");
+        const chat = chats?.find((c) => c.unread > 0 && !c.muted);
+        const where = chat?.title ? ` in ${chat.title}` : "";
+        const text = extra === 1 ? `New message${where}` : `${extra} new messages${where ? `, latest${where}` : ""}`;
+        const href = chat ? `/messages?chat=${chat.id}` : "/messages";
         if (!onMessages) {
-          toast(text, { id: "new-messages", duration: 6000, action: { label: "Open Messages", onClick: () => router.push("/messages") } });
+          toast(text, { id: "new-messages", duration: 8000, action: { label: "Open", onClick: () => router.push(href) } });
         }
-        showDesktop("ProjectHub", text, "/messages", "messages", (h) => router.push(h));
+        showDesktop("ProjectHub", text, href, "messages", (h) => router.push(h));
       }
 
       last.current = next;

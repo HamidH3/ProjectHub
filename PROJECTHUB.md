@@ -90,8 +90,8 @@ A private, invite-only web app for keeping every project in one place:
   project can edit. See section 16.
 - **Claude connector**: people can use ProjectHub from Claude ("what's due today?", "add a to-do for
   Sanna"). Claude signs in as that person and sees only what they can see. See section 15.
-- **Messages** (end-to-end encrypted): one-to-one chats, named groups and a chat per project (its
-  members follow the project's). Files (encrypted in the browser, 25 MB), @mentions, replies,
+- **Messages** (end-to-end encrypted): one-to-one chats, named groups and a chat per project (everyone
+  who can open the project, admins included, is in it as soon as it's started, and is notified). Files (encrypted in the browser, 25 MB), @mentions, replies,
   reactions, edit/delete, read receipts, search inside a chat (on the device), mute, security codes,
   and **Make a to-do** from any message (posts a to-do card in the chat). Each person sets a
   **messages passphrase** once; a new browser asks for it. See section 17 and docs/MESSAGING.md.
@@ -186,7 +186,7 @@ projecthub/
 ├─ vitest.config.mts, tests/unit/*.test.ts   ← automated tests
 ├─ .github/workflows/checks.yml ← GitHub runs the checks on every push
 ├─ supabase/
-│  ├─ migrations/               ← the 23 database changes, applied in order
+│  ├─ migrations/               ← the 24 database changes, applied in order
 │  └─ tests/security-check.sql  ← paste into Supabase SQL Editor to test the rules
 └─ src/
    ├─ proxy.ts                  ← runs before every page: refreshes the login, sends logged-out people to /login
@@ -367,8 +367,7 @@ one version); Vitest needing `@types/node@22`.
 - **Messages are end-to-end encrypted** (Web Crypto: ECDH P-256 keys, AES-256-GCM, HKDF; the
   private key is kept in the browser and backed up only locked with the person's messages
   passphrase, PBKDF2 600,000 rounds). The database stores scrambled text; only chat members can read
-  a chat's rows and files, admins included (an admin who opens a project's chat becomes a visible
-  member). Senders, times and edit/delete rights are set by the database. Leaving a chat forces a new
+  a chat's rows and files, admins included (admins are visible members of every project chat). Senders, times and edit/delete rights are set by the database. Leaving a chat forces a new
   chat key. Notifications are only written by database triggers. Details: docs/MESSAGING.md.
 - **Theme cookie** (`ph-theme`) only holds a colour name; it's checked against the list and never
   trusted for anything else.
@@ -390,7 +389,7 @@ one version); Vitest needing `@types/node@22`.
 
 ## 9. Database
 
-23 migrations in `supabase/migrations/`, applied in order:
+24 migrations in `supabase/migrations/`, applied in order:
 
 1. `20261111220000_schema.sql`: tables, enums, triggers (new user → profile; role and projects from the invitation)
 2. `20261111220100_security.sql`: RLS on everything, 2FA rule, logged-out lockout, rate-limit function
@@ -446,6 +445,9 @@ one version); Vitest needing `@types/node@22`.
     `add_chat_members`, `remove_chat_member`, `rename_group_chat`); `chat_list()`,
     `unread_counts()`, `message_contacts()`. Project chats follow `project_members`. See
     docs/MESSAGING.md
+24. `20261202120000_project_chats_for_everyone.sql`: a project chat includes the admins as well as
+    the project's members from the start (and follows role changes); starting one, or being added
+    to one or a group, sends an "added you to a chat" notification
 
 **Tables**: `profiles`, `projects`, `project_members`, `notes`, `tasks`, `meetings`, `files`,
 `folders`, `invitations`, `activity_logs`, `project_views`, `app_settings`, `rate_limits`,
@@ -543,7 +545,7 @@ See **TESTING.md**. In short:
 - Messages: no push to phones while ProjectHub is closed (desktop alerts need it open in a tab);
   search in a chat covers the messages loaded; someone new to Messages reads once a teammate in the
   chat is online to share the key; signing out doesn't lock Messages on that browser ("Lock messages
-  here" does). Polling (2.5 s in an open chat, 10 s chat list, 15 s badges), not Realtime.
+  here" does). Polling (2.5 s in an open chat, 4 s chat list, 15 s badges), not Realtime.
 
 **Ideas offered, not built yet**: drag to-dos between days; repeating to-dos and meetings;
 email people when a to-do is assigned to them; phone push notifications (service worker); adding ProjectHub meetings *to* Outlook (the Outlook
@@ -610,12 +612,13 @@ All built 6–13 November 2026 with Claude, step by step:
     to-dos from messages, security codes) and Notifications (to-dos given/finished, mentions,
     groups; badges, pop-ups, desktop alerts; links open the to-do)
 
-Now: 23 database changes, 209 automated tests, the database security check, and browser runs
+Now: 24 database changes, 209 automated tests, the database security check, and browser runs
 against the practice database: connector (38 steps), meeting recorder (56 + 4 retry), notes after
 switching tabs (23), permissions (29), project creators (16), live notes/download/expand (29),
 pictures/layout/right-click/double-click/hiding (40), Outlook calendar (46, against stand-ins for
 Microsoft; real Microsoft sign-in still needs trying on the live site), Tasks board (36),
-Messages and notifications with four people in separate browsers (72).
+Messages and notifications with four people in separate browsers (72), project chats reaching
+everyone (9).
 
 ---
 
