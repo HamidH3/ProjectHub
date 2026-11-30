@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useSearch } from "@/components/search/search-dialog";
-import { CalendarDays, ChevronDown, House, Mic, Users, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings } from "lucide-react";
+import { Bell, CalendarDays, ChevronDown, House, MessageSquare, Mic, Users, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings } from "lucide-react";
 import { signOut } from "@/actions/auth";
 import type { CurrentUser } from "@/lib/auth";
 import type { SidebarProject } from "@/lib/projects";
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { NewProjectButton } from "@/components/projects/new-project-button";
 import { ProjectMenu } from "@/components/projects/project-menu";
 import { ProjectDot } from "@/components/projects/project-dot";
+import { useActivity } from "@/components/notifications/activity-context";
 
 type Props = {
   user: Pick<CurrentUser, "fullName" | "username" | "email" | "role" | "canCreateProjects" | "canUseMeetingBot">;
@@ -32,6 +33,7 @@ export function Sidebar({ user, projects, meetingsWaiting = 0, collapsed, onTogg
   const { openSearch } = useSearch();
   const [listOpen, setListOpen] = useState(true);
   const isAdmin = user.role === "admin";
+  const { counts } = useActivity();
   const displayName = user.fullName || user.username || "You";
 
   const filtered = projects;
@@ -123,6 +125,26 @@ export function Sidebar({ user, projects, meetingsWaiting = 0, collapsed, onTogg
           <CalendarDays className="size-4 shrink-0" />
           {!collapsed && "Calendar"}
         </Link>
+        <NavWithCount
+          href="/messages"
+          label="Messages"
+          icon={<MessageSquare className="size-4 shrink-0" />}
+          count={counts.messages}
+          countLabel={(n) => `${n} unread`}
+          active={pathname === "/messages"}
+          collapsed={collapsed}
+          onNavigate={onNavigate}
+        />
+        <NavWithCount
+          href="/notifications"
+          label="Notifications"
+          icon={<Bell className="size-4 shrink-0" />}
+          count={counts.notifications}
+          countLabel={(n) => `${n} new`}
+          active={pathname === "/notifications"}
+          collapsed={collapsed}
+          onNavigate={onNavigate}
+        />
         {isAdmin && (
           <Link
             href="/people"
@@ -255,5 +277,43 @@ export function Sidebar({ user, projects, meetingsWaiting = 0, collapsed, onTogg
         </form>
       </div>
     </div>
+  );
+}
+
+function NavWithCount({
+  href, label, icon, count, countLabel, active, collapsed, onNavigate,
+}: {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+  count: number;
+  countLabel: (n: number) => string;
+  active: boolean;
+  collapsed: boolean;
+  onNavigate?: () => void;
+}) {
+  const shown = count > 99 ? "99+" : String(count);
+  return (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      title={count ? `${label} (${countLabel(count)})` : label}
+      aria-current={active ? "page" : undefined}
+      className={cn(itemClass, "relative mt-0.5", collapsed && "justify-center px-0", active && "bg-sidebar-accent text-sidebar-foreground")}
+    >
+      {icon}
+      {!collapsed && <span className="flex-1">{label}</span>}
+      {count > 0 && (
+        <span
+          aria-label={countLabel(count)}
+          className={cn(
+            "inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground",
+            collapsed && "absolute -top-1 -right-1",
+          )}
+        >
+          {shown}
+        </span>
+      )}
+    </Link>
   );
 }

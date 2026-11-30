@@ -449,9 +449,117 @@ set local role anon;
 select rls_check.sees_nothing($$select 1 from public.outlook_events$$, 'logged-out visitors see no Outlook events');
 reset role;
 
+-- Messages and notifications (migration 23) ------------------------------------
+-- Alice and Carol share project A; Bob shares nothing with them; Dave is an admin.
+set local role authenticated;
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
+select rls_check.ok((select count(*) from public.message_contacts() where id in ('0e0e0000-0000-4000-8000-00000000ca01', '0e0e0000-0000-4000-8000-00000000da7e')) = 2, 'you can message teammates and admins');
+select rls_check.ok(not exists (select 1 from public.message_contacts() where id = '0e0e0000-0000-4000-8000-000000000b0b'), '…but not people you share no project with');
+select rls_check.refused($$select public.start_direct_chat('0e0e0000-0000-4000-8000-000000000b0b')$$, 'you cannot start a chat with someone you share no project with');
+select rls_check.refused($$insert into public.conversations (kind, title) values ('group', 'x')$$, 'chats can only be made through the app''s checks');
+-- Keys: your own only
+insert into public.user_keys (user_id, version, public_key) values ('0e0e0000-0000-4000-8000-00000000a11c', 1, repeat('A', 88));
+select rls_check.refused($$insert into public.user_keys (user_id, version, public_key) values ('0e0e0000-0000-4000-8000-00000000ca01', 1, repeat('B', 88))$$, 'nobody can publish a messages key for someone else');
+insert into public.key_backups (user_id, version, encrypted_private_key, iv, salt, iterations) values ('0e0e0000-0000-4000-8000-00000000a11c', 1, 'locked', 'iv', 'salt', 600000);
+select set_config('rls.chat', public.start_direct_chat('0e0e0000-0000-4000-8000-00000000ca01')::text, true);
+select rls_check.ok(public.start_direct_chat('0e0e0000-0000-4000-8000-00000000ca01') = current_setting('rls.chat')::uuid, 'opening a chat with the same person again opens the same chat');
+select rls_check.refused($$insert into public.conversation_members (conversation_id, user_id) values (current_setting('rls.chat')::uuid, '0e0e0000-0000-4000-8000-000000000b0b')$$, 'nobody can add people to a chat directly');
+insert into public.conversation_key_versions (conversation_id, version, created_by) values (current_setting('rls.chat')::uuid, 1, '0e0e0000-0000-4000-8000-00000000a11c');
+select rls_check.refused($$insert into public.conversation_key_versions (conversation_id, version, created_by) values (current_setting('rls.chat')::uuid, 5, '0e0e0000-0000-4000-8000-00000000a11c')$$, 'chat keys go up one number at a time');
+insert into public.conversation_keys (conversation_id, version, user_id, recipient_key, wrapped_key, iv, wrapped_by, wrapped_by_key) values
+  (current_setting('rls.chat')::uuid, 1, '0e0e0000-0000-4000-8000-00000000a11c', 1, 'w', 'iv', '0e0e0000-0000-4000-8000-00000000a11c', 1),
+  (current_setting('rls.chat')::uuid, 1, '0e0e0000-0000-4000-8000-00000000ca01', 1, 'w', 'iv', '0e0e0000-0000-4000-8000-00000000a11c', 1);
+select rls_check.refused($$insert into public.conversation_keys (conversation_id, version, user_id, recipient_key, wrapped_key, iv, wrapped_by, wrapped_by_key) values (current_setting('rls.chat')::uuid, 1, '0e0e0000-0000-4000-8000-000000000b0b', 1, 'w', 'iv', '0e0e0000-0000-4000-8000-00000000a11c', 1)$$, 'a chat key cannot be shared with someone outside the chat');
+insert into public.messages (id, conversation_id, key_version, iv, ciphertext, mentions) values
+  ('0e0e0000-0000-4000-8000-00000000f001', current_setting('rls.chat')::uuid, 1, 'iv', 'scrambled', array['0e0e0000-0000-4000-8000-00000000ca01', '0e0e0000-0000-4000-8000-000000000b0b']::uuid[]);
+select rls_check.ok((select sender_id from public.messages where id = '0e0e0000-0000-4000-8000-00000000f001') = '0e0e0000-0000-4000-8000-00000000a11c', 'messages are always sent as yourself');
+select rls_check.refused($$insert into public.messages (id, conversation_id, sender_id, key_version, iv, ciphertext) values (gen_random_uuid(), current_setting('rls.chat')::uuid, '0e0e0000-0000-4000-8000-00000000ca01', 1, 'iv', 'x')$$, 'nobody can send a message as someone else');
+select rls_check.refused($$insert into public.messages (id, conversation_id, key_version, iv, ciphertext) values (gen_random_uuid(), current_setting('rls.chat')::uuid, 2, 'iv', 'x')$$, 'a message must use a chat key you hold');
+select rls_check.ok((select count(*) from public.notifications) = 0, 'you cannot see other people''s notifications');
+select rls_check.refused($$insert into public.notifications (user_id, kind, title) values ('0e0e0000-0000-4000-8000-00000000ca01', 'mention', 'fake')$$, 'nobody can write a notification for someone else');
+-- (A file in the chat is added as the database owner, like the picture above; the rollback removes it.)
+reset role;
+insert into storage.objects (bucket_id, name) values ('message-files', current_setting('rls.chat') || '/0e0e0000-0000-4000-8000-00000000f001/file');
+set local role authenticated;
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
+select rls_check.refused($$insert into storage.objects (bucket_id, name) values ('message-files', '0e0e0000-0000-4000-8000-000000000000/x/file')$$, 'you cannot upload a file into a chat you are not in');
+
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000ca01', 'aal2');
+select rls_check.ok((select count(*) from public.messages where id = '0e0e0000-0000-4000-8000-00000000f001') = 1, 'the other person in the chat sees the message');
+select rls_check.ok((select count(*) from public.notifications where kind = 'mention' and message_id = '0e0e0000-0000-4000-8000-00000000f001') = 1, '@mentioning someone notifies them');
+-- (Everything in this check happens at the same instant, so wind Carol's "last read" back a minute.)
+update public.conversation_members set last_read_at = now() - interval '1 minute' where conversation_id = current_setting('rls.chat')::uuid and user_id = '0e0e0000-0000-4000-8000-00000000ca01';
+select rls_check.ok((select messages from public.unread_counts()) = 1, 'a new message counts as unread');
+update public.conversation_members set last_read_at = now() + interval '1 second' where conversation_id = current_setting('rls.chat')::uuid and user_id = '0e0e0000-0000-4000-8000-00000000ca01';
+select rls_check.ok((select messages from public.unread_counts()) = 0, '…and stops counting once read');
+update public.messages set ciphertext = 'changed by carol' where id = '0e0e0000-0000-4000-8000-00000000f001';
+select rls_check.ok((select ciphertext from public.messages where id = '0e0e0000-0000-4000-8000-00000000f001') = 'scrambled', 'nobody can change someone else''s message');
+select rls_check.ok((select count(*) from public.key_backups) = 0, 'nobody can see someone else''s locked key');
+insert into public.message_reactions (message_id, user_id, conversation_id, key_version, iv, ciphertext) values ('0e0e0000-0000-4000-8000-00000000f001', '0e0e0000-0000-4000-8000-00000000ca01', current_setting('rls.chat')::uuid, 1, 'iv', 'scrambled');
+select rls_check.ok((select count(*) from storage.objects where bucket_id = 'message-files') = 1, 'chat members can open the chat''s files');
+
+select rls_check.act_as('0e0e0000-0000-4000-8000-000000000b0b', 'aal2');
+select rls_check.ok(not exists (select 1 from public.messages), 'people outside a chat cannot see its messages');
+select rls_check.ok(not exists (select 1 from public.conversations), '…or the chat');
+select rls_check.ok(not exists (select 1 from public.conversation_keys), '…or its keys');
+select rls_check.ok(not exists (select 1 from public.message_reactions), '…or its reactions');
+select rls_check.ok((select count(*) from storage.objects where bucket_id = 'message-files') = 0, '…or its files');
+select rls_check.ok((select count(*) from public.notifications) = 0, 'mentioning someone outside the chat does not notify them');
+select rls_check.refused($$insert into public.messages (id, conversation_id, key_version, iv, ciphertext) values (gen_random_uuid(), current_setting('rls.chat')::uuid, 1, 'iv', 'x')$$, '…and they cannot post into it');
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000da7e', 'aal2');
+select rls_check.ok(not exists (select 1 from public.messages), 'admins cannot read other people''s chats either');
+
+-- Deleting a message
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
+update public.messages set deleted_at = now() where id = '0e0e0000-0000-4000-8000-00000000f001';
+select rls_check.ok((select ciphertext is null and deleted_at is not null from public.messages where id = '0e0e0000-0000-4000-8000-00000000f001'), 'deleting a message wipes its text');
+update public.messages set deleted_at = null, ciphertext = 'back' where id = '0e0e0000-0000-4000-8000-00000000f001';
+select rls_check.ok((select ciphertext is null from public.messages where id = '0e0e0000-0000-4000-8000-00000000f001'), '…and it cannot be brought back');
+
+-- Groups
+select set_config('rls.group', public.create_group_chat('rlscheck group', array['0e0e0000-0000-4000-8000-00000000ca01']::uuid[])::text, true);
+select rls_check.refused($$select public.add_chat_members(current_setting('rls.group')::uuid, array['0e0e0000-0000-4000-8000-000000000b0b']::uuid[])$$, 'you cannot add someone you share no project with to a group');
+select rls_check.refused($$select public.create_group_chat('x', array['0e0e0000-0000-4000-8000-000000000b0b']::uuid[])$$, '…or start a group with them');
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000ca01', 'aal2');
+select rls_check.ok((select count(*) from public.notifications where kind = 'added_to_chat') = 1, 'being added to a group notifies you');
+select rls_check.refused($$select public.rename_group_chat(current_setting('rls.group')::uuid, 'mine now')$$, 'only group admins can rename it');
+select rls_check.refused($$select public.remove_chat_member(current_setting('rls.group')::uuid, '0e0e0000-0000-4000-8000-00000000a11c')$$, '…or take people off');
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
+insert into public.conversation_key_versions (conversation_id, version, created_by) values (current_setting('rls.group')::uuid, 1, '0e0e0000-0000-4000-8000-00000000a11c');
+select public.remove_chat_member(current_setting('rls.group')::uuid, '0e0e0000-0000-4000-8000-00000000ca01');
+select rls_check.ok((select min_key_version from public.conversations where id = current_setting('rls.group')::uuid) = 2, 'when someone leaves, new messages need a new key they do not have');
+
+-- Project chat follows the project's members
+select set_config('rls.pchat', public.open_project_chat('0e0e0000-0000-4000-8000-0000000000a0')::text, true);
+select rls_check.ok((select count(*) from public.conversation_members where conversation_id = current_setting('rls.pchat')::uuid) = 2, 'a project chat includes everyone on the project');
+select rls_check.refused($$select public.open_project_chat('0e0e0000-0000-4000-8000-0000000000b0')$$, 'you cannot open the chat of a project you are not on');
+
+-- To-do notifications
+insert into public.tasks (project_id, title, assignee_id, created_by) values ('0e0e0000-0000-4000-8000-0000000000a0', 'rlscheck notify Carol', '0e0e0000-0000-4000-8000-00000000ca01', '0e0e0000-0000-4000-8000-00000000a11c');
+insert into public.tasks (project_id, title, assignee_id) values ('0e0e0000-0000-4000-8000-0000000000a0', 'rlscheck Alice for herself', '0e0e0000-0000-4000-8000-00000000a11c');
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000ca01', 'aal2');
+select rls_check.ok((select count(*) from public.notifications where kind = 'task_assigned' and title = 'rlscheck notify Carol') = 1, 'being given a to-do notifies you');
+update public.tasks set status = 'done' where title = 'rlscheck notify Carol';
+select rls_check.ok((select count(*) from public.notifications where kind = 'task_done' and title = 'rlscheck notify Carol') = 0, 'finishing a to-do does not notify yourself');
+update public.notifications set read_at = now();
+select rls_check.ok((select notifications from public.unread_counts()) = 0, 'you can mark your notifications read');
+select rls_check.refused($$update public.notifications set title = 'changed'$$, '…but not change them');
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
+select rls_check.ok((select count(*) from public.notifications where kind = 'task_done' and title = 'rlscheck notify Carol') = 1, 'when someone finishes a to-do you added, you are told');
+select rls_check.ok((select count(*) from public.notifications where kind = 'task_assigned' and title = 'rlscheck Alice for herself') = 0, 'giving yourself a to-do does not notify you');
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+set local role anon;
+select rls_check.sees_nothing($$select 1 from public.messages$$, 'logged-out visitors see no messages');
+select rls_check.sees_nothing($$select 1 from public.notifications$$, '…or notifications');
+select rls_check.refused($$select public.chat_list()$$, '…and cannot list chats');
+reset role;
+select rls_check.ok((select not public from storage.buckets where id = 'message-files'), 'the message-files bucket is private');
+
 -- Taken off a project / no longer an admin: their to-dos there become unassigned
 delete from public.project_members where project_id = '0e0e0000-0000-4000-8000-0000000000a0' and user_id = '0e0e0000-0000-4000-8000-00000000ca01';
 select rls_check.ok((select assignee_id from public.tasks where title = 'rlscheck for Carol') is null, 'taking someone off a project unassigns their to-dos there');
+select rls_check.ok(not exists (select 1 from public.conversation_members where conversation_id = current_setting('rls.pchat')::uuid and user_id = '0e0e0000-0000-4000-8000-00000000ca01'), '…and takes them out of the project chat');
 -- Nobody logged in (as when a role is changed in the Supabase dashboard).
 select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
 update public.profiles set role = 'member' where id = '0e0e0000-0000-4000-8000-00000000da7e';

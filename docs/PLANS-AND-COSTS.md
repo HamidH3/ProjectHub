@@ -35,6 +35,10 @@ you move hosting).
 - **Supabase Free pauses** a project after a week without activity. The site stops working until
   someone clicks **Restore** in the Supabase dashboard (data is kept). It also has **no downloadable
   backups**. Pro removes the pause and adds daily backups.
+- **Messages and Notifications cost nothing extra.** They use the same Supabase database, and
+  message files go in Supabase Storage (1 GB on Free, 100 GB on Pro, shared with project files).
+  They check for new messages every few seconds while someone has a chat open, which is well within
+  the free plan's limits for a small team.
 - **Vercel Hobby is for personal, non-commercial use.** Business use needs Pro, or host it yourself
   with Docker.
 - **Recall.ai pay as you go** has a monthly cap (500 hours) and a 2-hour limit per recording; bigger

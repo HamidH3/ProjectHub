@@ -11,6 +11,10 @@ A private, invite-only workspace for a person or a small team, keeping every pro
 - **Claude connector** (optional): use ProjectHub from a Claude chat ("what's due today?")
 - **Outlook calendar**: everyone can see their own Outlook meetings on the Calendar and Home page
   (Sign in with Microsoft, or a published calendar link), privately
+- **Messages**: end-to-end encrypted chats with teammates (one-to-one, groups, a chat per project),
+  with files, @mentions, replies, reactions, read receipts and "make a to-do from this message"
+- **Notifications**: told when a to-do is given to you or finished, when you're @mentioned or added
+  to a group, with pop-ups and optional desktop alerts; one click opens the to-do
 - **Search everything**, colour themes, works on phones
 
 Built with Next.js, Supabase (database, sign-in, file storage) and Tailwind CSS. Runs on Vercel,
@@ -237,7 +241,7 @@ After adding settings, run `npm run doctor` again (and add them to your hosting 
 | What | Command |
 |---|---|
 | Run it on your computer | `npm run dev` → http://localhost:3000 |
-| Check the code (types, style, 172 tests) | `npm run check` |
+| Check the code (types, style, 209 tests) | `npm run check` |
 | Create or change the settings file | `npm run setup` |
 | Check settings, Supabase and the database | `npm run doctor` |
 | Apply new database changes | `npx supabase db push --remote` then `npm run db:types` |
@@ -282,6 +286,7 @@ Manual test checklist: **[TESTING.md](TESTING.md)**.
 | [docs/DEPLOY-KUBERNETES.md](docs/DEPLOY-KUBERNETES.md) | Running it on Kubernetes |
 | [docs/OPTIONAL-FEATURES.md](docs/OPTIONAL-FEATURES.md) | Email, meeting recorder, Claude connector |
 | [docs/OUTLOOK-CALENDAR.md](docs/OUTLOOK-CALENDAR.md) | Outlook calendar: setting up Sign in with Microsoft, connecting, asking IT |
+| [docs/MESSAGING.md](docs/MESSAGING.md) | Encrypted Messages and Notifications: how to use them and how the encryption works |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common problems and fixes |
 | [PROJECTHUB.md](PROJECTHUB.md) | How everything works, for developers |
 | [TESTING.md](TESTING.md) | Automated tests and a click-through checklist |

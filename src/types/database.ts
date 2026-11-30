@@ -145,6 +145,193 @@ export type Database = {
           },
         ]
       }
+      conversation_key_versions: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          created_by: string | null
+          version: number
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          created_by?: string | null
+          version: number
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          created_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_key_versions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_key_versions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_keys: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          iv: string
+          recipient_key: number
+          user_id: string
+          version: number
+          wrapped_by: string
+          wrapped_by_key: number
+          wrapped_key: string
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          iv: string
+          recipient_key: number
+          user_id: string
+          version: number
+          wrapped_by: string
+          wrapped_by_key: number
+          wrapped_key: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          iv?: string
+          recipient_key?: number
+          user_id?: string
+          version?: number
+          wrapped_by?: string
+          wrapped_by_key?: number
+          wrapped_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_keys_conversation_id_version_fkey"
+            columns: ["conversation_id", "version"]
+            isOneToOne: false
+            referencedRelation: "conversation_key_versions"
+            referencedColumns: ["conversation_id", "version"]
+          },
+          {
+            foreignKeyName: "conversation_keys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_keys_wrapped_by_fkey"
+            columns: ["wrapped_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_members: {
+        Row: {
+          conversation_id: string
+          joined_at: string
+          last_read_at: string
+          muted: boolean
+          role: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          joined_at?: string
+          last_read_at?: string
+          muted?: boolean
+          role?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          joined_at?: string
+          last_read_at?: string
+          muted?: boolean
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_members_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          direct_pair: string | null
+          id: string
+          kind: string
+          last_message_at: string | null
+          min_key_version: number
+          project_id: string | null
+          title: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          direct_pair?: string | null
+          id?: string
+          kind: string
+          last_message_at?: string | null
+          min_key_version?: number
+          project_id?: string | null
+          title?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          direct_pair?: string | null
+          id?: string
+          kind?: string
+          last_message_at?: string | null
+          min_key_version?: number
+          project_id?: string | null
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       files: {
         Row: {
           created_at: string
@@ -357,6 +544,44 @@ export type Database = {
           },
         ]
       }
+      key_backups: {
+        Row: {
+          encrypted_private_key: string
+          iterations: number
+          iv: string
+          salt: string
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          encrypted_private_key: string
+          iterations: number
+          iv: string
+          salt: string
+          updated_at?: string
+          user_id: string
+          version: number
+        }
+        Update: {
+          encrypted_private_key?: string
+          iterations?: number
+          iv?: string
+          salt?: string
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "key_backups_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       meeting_recordings: {
         Row: {
           bot_id: string | null
@@ -502,6 +727,125 @@ export type Database = {
           },
         ]
       }
+      message_reactions: {
+        Row: {
+          ciphertext: string
+          conversation_id: string
+          iv: string
+          key_version: number
+          message_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ciphertext: string
+          conversation_id: string
+          iv: string
+          key_version: number
+          message_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ciphertext?: string
+          conversation_id?: string
+          iv?: string
+          key_version?: number
+          message_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          ciphertext: string | null
+          conversation_id: string
+          created_at: string
+          deleted_at: string | null
+          edited_at: string | null
+          id: string
+          iv: string
+          key_version: number
+          mentions: string[]
+          reply_to: string | null
+          sender_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          ciphertext?: string | null
+          conversation_id: string
+          created_at?: string
+          deleted_at?: string | null
+          edited_at?: string | null
+          id: string
+          iv: string
+          key_version: number
+          mentions?: string[]
+          reply_to?: string | null
+          sender_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ciphertext?: string | null
+          conversation_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          edited_at?: string | null
+          id?: string
+          iv?: string
+          key_version?: number
+          mentions?: string[]
+          reply_to?: string | null
+          sender_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notes: {
         Row: {
           content: Json
@@ -579,6 +923,91 @@ export type Database = {
           {
             foreignKeyName: "notes_updated_by_fkey"
             columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          actor_id: string | null
+          conversation_id: string | null
+          created_at: string
+          id: string
+          kind: string
+          message_id: string | null
+          project_id: string | null
+          read_at: string | null
+          task_id: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          message_id?: string | null
+          project_id?: string | null
+          read_at?: string | null
+          task_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          message_id?: string | null
+          project_id?: string | null
+          read_at?: string | null
+          task_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -929,6 +1358,35 @@ export type Database = {
           },
         ]
       }
+      user_keys: {
+        Row: {
+          created_at: string
+          public_key: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          public_key: string
+          user_id: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          public_key?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_keys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       file_overview: {
@@ -965,11 +1423,34 @@ export type Database = {
       }
     }
     Functions: {
+      add_chat_members: {
+        Args: { p_chat: string; p_members: string[] }
+        Returns: undefined
+      }
       assign_recording: {
         Args: { p_project_id: string; p_recording_id: string }
         Returns: string
       }
       can_delete_project: { Args: { p_project_id: string }; Returns: boolean }
+      chat_list: {
+        Args: never
+        Returns: {
+          id: string
+          kind: string
+          last_message_at: string
+          members: number
+          min_key_version: number
+          muted: boolean
+          other_user: string
+          project_id: string
+          title: string
+          unread: number
+        }[]
+      }
+      create_group_chat: {
+        Args: { p_members: string[]; p_title: string }
+        Returns: string
+      }
       file_recording_note: { Args: { p_recording_id: string }; Returns: string }
       forget_connector_approvals: {
         Args: { p_client_ids: string[]; p_user_id: string }
@@ -979,9 +1460,27 @@ export type Database = {
         Args: { p_key: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
       }
+      message_contacts: {
+        Args: never
+        Returns: {
+          full_name: string
+          has_key: boolean
+          id: string
+          username: string
+        }[]
+      }
+      open_project_chat: { Args: { p_project: string }; Returns: string }
       project_id_from_path: { Args: { p_name: string }; Returns: string }
       record_connector_approval: {
         Args: { p_client_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      remove_chat_member: {
+        Args: { p_chat: string; p_user: string }
+        Returns: undefined
+      }
+      rename_group_chat: {
+        Args: { p_chat: string; p_title: string }
         Returns: undefined
       }
       search_everything: {
@@ -998,6 +1497,14 @@ export type Database = {
           rank: number
           snippet: string
           title: string
+        }[]
+      }
+      start_direct_chat: { Args: { p_other: string }; Returns: string }
+      unread_counts: {
+        Args: never
+        Returns: {
+          messages: number
+          notifications: number
         }[]
       }
     }

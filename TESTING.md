@@ -18,7 +18,7 @@ This runs, in order:
 | ------------------- | --------------------------------------------------------------------- |
 | `npm run typecheck` | The code fits together (types)                                        |
 | `npm run lint`      | Common mistakes and React rules                                       |
-| `npm test`          | The app's own logic (172 tests): redirects stay on this site, notes move correctly and are split by writer, day groups and calendar, the Tasks board (columns, filters, due labels), who a to-do can be assigned to, file names and allowed types, invite codes, emails can't be tampered with and don't name the admin, form rules, search links, drawing (saved drawings are checked, things stay on the page, select/move/resize/copy), the Claude connector, the meeting recorder (links, statuses, transcripts, summaries, webhook signatures), downloading notes as Markdown and Word, the note page layout (text size, picture sizes, double-click indents), and Outlook calendars (Microsoft and ICS events, repeating meetings, time zones, which links are accepted) |
+| `npm test`          | The app's own logic (209 tests): redirects stay on this site, notes move correctly and are split by writer, day groups and calendar, the Tasks board (columns, filters, due labels), who a to-do can be assigned to, file names and allowed types, invite codes, emails can't be tampered with and don't name the admin, form rules, search links, drawing (saved drawings are checked, things stay on the page, select/move/resize/copy), the Claude connector, the meeting recorder (links, statuses, transcripts, summaries, webhook signatures), downloading notes as Markdown and Word, the note page layout (text size, picture sizes, double-click indents), Outlook calendars (Microsoft and ICS events, repeating meetings, time zones, which links are accepted), the Messages encryption (only the right person can open a chat key, messages can't be moved or altered, wrong passphrases are refused, files and reactions, security codes) and message/notification helpers (links and @mentions, where a notification goes) |
 
 All green means it passed. A red ✗ shows the test name and what was expected.
 `npm run test:watch` re-runs the tests every time you save a file.
@@ -129,6 +129,21 @@ member invited to **one** project.
 - [ ] The test member doesn't see your Outlook meetings anywhere
 - [ ] Move a meeting in Outlook, press the "Outlook · updated…" button on the Calendar: it moves
 - [ ] Disconnect in Settings: the meetings disappear
+
+**Messages and notifications** (you and the test member, in two browsers)
+- [ ] Sidebar → Messages: "Set up secure messages"; choose a passphrase; the test member does the same
+- [ ] New → the test member → Open chat; send "hi @<their name>" (pick them from the @ list)
+- [ ] They get a pop-up / the Messages badge within about 15 seconds; the chat opens and reads fine; you see "Seen"
+- [ ] Supabase → Table Editor → `messages`: the `ciphertext` is gibberish, not your words
+- [ ] Reply, react 👍, edit (shows "(edited)"), delete (shows "This message was deleted") all show up on the other side
+- [ ] Attach a picture and a PDF: the picture shows, the PDF downloads and opens
+- [ ] ⋯ on a message → Make a to-do for them: they get "… gave you a to-do"; **Open to-do** opens it on the Tasks page
+- [ ] They tick it off: you get "… finished a to-do"
+- [ ] Shield button: both of you see the same security code
+- [ ] A person who isn't on any of your projects can't find you under New and can't open your chat's link
+- [ ] Lock button → Lock messages here → it asks for the passphrase; a wrong one is refused
+- [ ] Another browser: it asks to unlock (not set up), and old messages open after the passphrase
+- [ ] Notifications page: Mark all read clears the badge; Desktop alerts on → a to-do given to you while the tab is in the background shows a system notification
 
 **Pictures, layout, right-click, double-click, hiding**
 - [ ] Type a line, paste a screenshot (Ctrl+V): it sits under the line and you carry on typing below it (no Enter)

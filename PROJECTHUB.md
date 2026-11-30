@@ -9,7 +9,7 @@
 
 The owner's own accounts, addresses and project refs are kept in `OWNER-NOTES.md` (owner only;
 left out of copies handed to anyone else). **Setting it up from scratch? Start with README.md.**
-Last updated: 30 November 2026 (Tasks board).
+Last updated: 30 November 2026 (encrypted Messages and Notifications).
 
 ---
 
@@ -90,6 +90,15 @@ A private, invite-only web app for keeping every project in one place:
   project can edit. See section 16.
 - **Claude connector**: people can use ProjectHub from Claude ("what's due today?", "add a to-do for
   Sanna"). Claude signs in as that person and sees only what they can see. See section 15.
+- **Messages** (end-to-end encrypted): one-to-one chats, named groups and a chat per project (its
+  members follow the project's). Files (encrypted in the browser, 25 MB), @mentions, replies,
+  reactions, edit/delete, read receipts, search inside a chat (on the device), mute, security codes,
+  and **Make a to-do** from any message (posts a to-do card in the chat). Each person sets a
+  **messages passphrase** once; a new browser asks for it. See section 17 and docs/MESSAGING.md.
+- **Notifications**: a to-do given to you, a to-do you set (or were given) finished by someone else,
+  @mentions, being added to a group. Sidebar badges (Messages and Notifications, every 15 s),
+  pop-ups with **Open to-do** (opens `/projects/<p>/tasks?task=<id>` with that to-do's window
+  open), optional desktop alerts, and a Notifications page (filters, mark read, clear).
 - **Search everything** (Ctrl+K or "/"): projects, notes (with highlighted snippets), to-dos,
   meetings and files.
 - **Security**: invite-only, 2FA (authenticator app) required for admins, database-level access
@@ -177,7 +186,7 @@ projecthub/
 ├─ vitest.config.mts, tests/unit/*.test.ts   ← automated tests
 ├─ .github/workflows/checks.yml ← GitHub runs the checks on every push
 ├─ supabase/
-│  ├─ migrations/               ← the 22 database changes, applied in order
+│  ├─ migrations/               ← the 23 database changes, applied in order
 │  └─ tests/security-check.sql  ← paste into Supabase SQL Editor to test the rules
 └─ src/
    ├─ proxy.ts                  ← runs before every page: refreshes the login, sends logged-out people to /login
@@ -192,10 +201,10 @@ projecthub/
    │  ├─ auth/signout/          ← signs out removed accounts
    │  └─ (app)/                 ← logged-in area (loading.tsx files show placeholders instantly)
    │     ├─ page.tsx            ← home (cards + sticky notes)
-   │     ├─ calendar/, people/, settings/, recorder/ (meeting recorder)
+   │     ├─ calendar/, people/, settings/, recorder/ (meeting recorder), messages/, notifications/
    │     └─ projects/[projectId]/  ← overview, notes, tasks, calendar, files (+ [fileId] open/download route), members
    ├─ actions/                  ← server actions: auth.ts, projects.ts, members.ts, oauth.ts, meetings.ts
-   ├─ components/               ← auth, calendar, files, home, layout, notes, people, projects, search, settings, tasks, ui
+   ├─ components/               ← auth, calendar, files, home, layout, messages, notes, notifications, outlook, people, projects, search, settings, tasks, ui
    │  └─ notes/                 ← editor, viewer, tree, other-notes, drawing-layer, draw-toolbar, drawing-help, scroll-row
    ├─ lib/
    │  ├─ supabase/              ← client.ts (browser), server.ts (pages), admin.ts (SECRET key, server only), proxy.ts
@@ -205,6 +214,7 @@ projecthub/
    │  ├─ theme.ts               ← the list of colour themes
    │  ├─ mcp/                   ← Claude connector: protocol.ts, tools.ts, auth.ts, metadata.ts, words.ts
    │  ├─ meetings/              ← meeting recorder: words.ts + signature.ts (tested), recall.ts, summarise.ts, process.ts, data.ts
+   │  ├─ e2ee/                  ← Messages encryption: crypto.ts (tested), keystore.ts, messenger.ts
    │  ├─ tasks.ts, files.ts, notes.ts, projects.ts, people.ts            ← server-side data loading
    │  ├─ email.ts, rate-limit.ts, audit.ts, request.ts (getSiteUrl), paths.ts (safeNextPath)
    └─ types/database.ts         ← generated from the database (don't edit by hand)
@@ -269,7 +279,7 @@ $b = New-Object byte[] 48; [System.Security.Cryptography.RandomNumberGenerator]:
 | Task | Command |
 |---|---|
 | Run locally (uses **dev** database) | `npm run dev` → http://localhost:3000 |
-| All automated checks | `npm run check` (types + lint + 172 tests) |
+| All automated checks | `npm run check` (types + lint + 209 tests) |
 | Tests only / re-run on save | `npm test` / `npm run test:watch` |
 | Apply database changes to the **linked** project | `npx supabase db push --remote` (**always `--remote`**) |
 | See which migrations are applied | `npx supabase migration list --remote` |
@@ -354,6 +364,12 @@ one version); Vitest needing `@types/node@22`.
   copied meetings are visible only to them. Sign-in uses OAuth with PKCE and a state cookie tied to
   the person; only the narrow `Calendars.ReadBasic` permission is asked for. Calendar links are only
   downloaded from Outlook's own addresses (so the server can't be pointed elsewhere).
+- **Messages are end-to-end encrypted** (Web Crypto: ECDH P-256 keys, AES-256-GCM, HKDF; the
+  private key is kept in the browser and backed up only locked with the person's messages
+  passphrase, PBKDF2 600,000 rounds). The database stores scrambled text; only chat members can read
+  a chat's rows and files, admins included (an admin who opens a project's chat becomes a visible
+  member). Senders, times and edit/delete rights are set by the database. Leaving a chat forces a new
+  chat key. Notifications are only written by database triggers. Details: docs/MESSAGING.md.
 - **Theme cookie** (`ph-theme`) only holds a colour name; it's checked against the list and never
   trusted for anything else.
 - **Assigning to-dos**: anyone on a project can assign its to-dos to anyone else on it. The
@@ -374,7 +390,7 @@ one version); Vitest needing `@types/node@22`.
 
 ## 9. Database
 
-22 migrations in `supabase/migrations/`, applied in order:
+23 migrations in `supabase/migrations/`, applied in order:
 
 1. `20261111220000_schema.sql`: tables, enums, triggers (new user → profile; role and projects from the invitation)
 2. `20261111220100_security.sql`: RLS on everything, 2FA rule, logged-out lockout, rate-limit function
@@ -422,10 +438,20 @@ one version); Vitest needing `@types/node@22`.
 22. `20261130120000_task_status.sql`: `tasks.status` (`open`, `in_progress`, `blocked`, `done`)
     for the Tasks board; a trigger keeps Done and `completed_at` in step either way, so ticking a
     to-do off anywhere moves it to Done and moving it out of Done un-ticks it
+23. `20261201120000_messages_and_notifications.sql`: encrypted Messages (`user_keys`,
+    `key_backups`, `conversations`, `conversation_members`, `conversation_key_versions`,
+    `conversation_keys`, `messages`, `message_reactions`, private `message-files` bucket) and
+    `notifications` (written by triggers on to-dos, messages and group members). Chats change only
+    through checked functions (`start_direct_chat`, `create_group_chat`, `open_project_chat`,
+    `add_chat_members`, `remove_chat_member`, `rename_group_chat`); `chat_list()`,
+    `unread_counts()`, `message_contacts()`. Project chats follow `project_members`. See
+    docs/MESSAGING.md
 
 **Tables**: `profiles`, `projects`, `project_members`, `notes`, `tasks`, `meetings`, `files`,
 `folders`, `invitations`, `activity_logs`, `project_views`, `app_settings`, `rate_limits`,
-`meeting_recordings`.
+`meeting_recordings`, `hidden_note_writers`, `calendar_connections`, `outlook_events`,
+`user_keys`, `key_backups`, `conversations`, `conversation_members`, `conversation_key_versions`,
+`conversation_keys`, `messages`, `message_reactions`, `notifications`.
 **View**: `file_overview` (every file with project, folder path, real name, size, uploader:
 open it in Supabase's Table Editor). **Function**: `search_everything(query, limit)`.
 
@@ -514,9 +540,13 @@ See **TESTING.md**. In short:
   needs to reconnect once.
 - On phones the text re-wraps (it would be too small otherwise), so ink drawn next to a line of
   text can sit slightly off it there. On computers everything scales together.
+- Messages: no push to phones while ProjectHub is closed (desktop alerts need it open in a tab);
+  search in a chat covers the messages loaded; someone new to Messages reads once a teammate in the
+  chat is online to share the key; signing out doesn't lock Messages on that browser ("Lock messages
+  here" does). Polling (2.5 s in an open chat, 10 s chat list, 15 s badges), not Realtime.
 
 **Ideas offered, not built yet**: drag to-dos between days; repeating to-dos and meetings;
-email people when a to-do is assigned to them; adding ProjectHub meetings *to* Outlook (the Outlook
+email people when a to-do is assigned to them; phone push notifications (service worker); adding ProjectHub meetings *to* Outlook (the Outlook
 connection only reads); custom domain (also lets email come
 from your own address);
 an explicit-permissions migration so "Automatically expose new tables" could be turned off.
@@ -576,12 +606,16 @@ All built 6–13 November 2026 with Claude, step by step:
     linkable to projects, private to each person
 17. Tasks as a board: Open / In progress / Blocked / Done columns, due dates, drag and drop,
     filters, search, list view
+18. End-to-end encrypted Messages (chats, groups, project chats, files, mentions, reactions,
+    to-dos from messages, security codes) and Notifications (to-dos given/finished, mentions,
+    groups; badges, pop-ups, desktop alerts; links open the to-do)
 
-Now: 22 database changes, 172 automated tests, the database security check, and browser runs
+Now: 23 database changes, 209 automated tests, the database security check, and browser runs
 against the practice database: connector (38 steps), meeting recorder (56 + 4 retry), notes after
 switching tabs (23), permissions (29), project creators (16), live notes/download/expand (29),
 pictures/layout/right-click/double-click/hiding (40), Outlook calendar (46, against stand-ins for
-Microsoft; real Microsoft sign-in still needs trying on the live site), Tasks board (36).
+Microsoft; real Microsoft sign-in still needs trying on the live site), Tasks board (36),
+Messages and notifications with four people in separate browsers (72).
 
 ---
 
@@ -705,4 +739,30 @@ Claude Pro doesn't cover API use. The bot leaves after 10 minutes alone or in th
 signatures); `security-check.sql` (AI notes and recordings rules); a browser run with stand-ins
 for Recall and Claude (51 steps). Live: send the bot to a Teams meeting you start yourself, talk
 for a minute, end it, and pick a project when asked.
+
+---
+
+## 17. Messages and notifications
+
+**Where things are**
+- Pages: `app/(app)/messages/page.tsx` (`?chat=`, `&message=`), `app/(app)/notifications/page.tsx`.
+- Encryption and data (browser): `lib/e2ee/crypto.ts` (tested), `keystore.ts` (IndexedDB),
+  `messenger.ts` (keys, chat keys, send/edit/delete/react, files, polling queries).
+- Server loaders: `lib/messages.ts`, `lib/notifications.ts`. Pure helpers: `lib/chat-text.ts`,
+  `lib/notification-links.ts` (tested).
+- UI: `components/messages/` (`messages-app`, `key-gate`, `chat-list`, `new-chat-dialog`, `thread`,
+  `message-row`, `composer`, `attachment-view`, `thread-dialogs`, `passphrase-dialog`) and
+  `components/notifications/` (`activity-context` = badges, pop-ups, desktop alerts;
+  `notifications-view`; `notification-bell` for phones).
+- To-do links: `tasks/page.tsx` reads `?task=`, `ScheduleProvider` gets `openTaskId` and opens that
+  to-do's window, then removes `?task=` from the address.
+
+**Rules worth keeping**
+- Never send plaintext message content, chat keys or private keys to the server or into logs; never
+  make `user_keys` writable for anyone else or `key_backups` readable by anyone else.
+- Anything decrypted comes from another person's browser: `cleanBody()` accepts only the expected
+  shape, links are http(s) only, files are shown inline only for safe picture types (`safeType`).
+- The database decides sender, times, membership and who may edit; the browser can't.
+- New kinds of notification: add the kind to the check constraint and a trigger (never let browsers
+  insert), then `notificationHref` / `notificationAction` in `lib/notification-links.ts`.
 

@@ -13,16 +13,19 @@ import { SIDEBAR_COOKIE } from "@/lib/constants";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Sidebar } from "@/components/layout/sidebar";
 import { SearchButton, SearchProvider } from "@/components/search/search-dialog";
+import { ActivityProvider, type Counts } from "@/components/notifications/activity-context";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 type Props = {
   user: Pick<CurrentUser, "fullName" | "username" | "email" | "role" | "canCreateProjects" | "canUseMeetingBot">;
   projects: SidebarProject[];
   meetingsWaiting: number;
+  unread: Counts;
   initiallyCollapsed: boolean;
   children: React.ReactNode;
 };
 
-export function AppShell({ user, projects, meetingsWaiting, initiallyCollapsed, children }: Props) {
+export function AppShell({ user, projects, meetingsWaiting, unread, initiallyCollapsed, children }: Props) {
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -35,6 +38,7 @@ export function AppShell({ user, projects, meetingsWaiting, initiallyCollapsed, 
   }
 
   return (
+    <ActivityProvider initial={unread}>
     <SearchProvider projects={projects.filter((p) => !p.archived_at).map((p) => ({ id: p.id, name: p.name, color: p.color }))}>
     <div className="flex h-dvh overflow-hidden">
       {/* Desktop sidebar */}
@@ -71,11 +75,13 @@ export function AppShell({ user, projects, meetingsWaiting, initiallyCollapsed, 
             <span aria-hidden className="size-5 rounded-md bg-primary" /> ProjectHub
           </Link>
           <SearchButton className="ml-auto" />
+          <NotificationBell />
         </header>
 
         <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
       </div>
     </div>
     </SearchProvider>
+    </ActivityProvider>
   );
 }

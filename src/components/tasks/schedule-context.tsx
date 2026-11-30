@@ -4,7 +4,7 @@
 // the home page): the lists, and the actions that change them. Changes show
 // straight away and go to the database through the browser client; if the
 // database refuses (its security rules decide), the change is put back.
-import { createContext, use, useCallback, useMemo, useState } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import type { Day } from "@/lib/days";
@@ -112,6 +112,7 @@ export function ScheduleProvider({
   meId,
   initialTasks,
   initialMeetings,
+  openTaskId = null,
   children,
 }: {
   today: Day;
@@ -121,12 +122,29 @@ export function ScheduleProvider({
   meId: string;
   initialTasks: Task[];
   initialMeetings: Meeting[];
+  /** Opens this to-do straight away (links from notifications and chats). */
+  openTaskId?: string | null;
   children: React.ReactNode;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [tasks, setTasks] = useState(initialTasks);
   const [meetings, setMeetings] = useState(initialMeetings);
-  const [taskDraft, setTaskDraft] = useState<TaskDraft | null>(null);
+  const [taskDraft, setTaskDraft] = useState<TaskDraft | null>(() => {
+    const t = openTaskId ? initialTasks.find((x) => x.id === openTaskId) : undefined;
+    return t ? { task: t } : null;
+  });
+  // Take "?task=" off the address once it's open, so reloading doesn't reopen it.
+  useEffect(() => {
+    if (!openTaskId) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("task")) {
+      url.searchParams.delete("task");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
+    if (!initialTasks.some((t) => t.id === openTaskId)) toast.info("That to-do has been deleted, or you're no longer on its project.");
+    // Only when first opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openTaskId]);
   const [meetingDraft, setMeetingDraft] = useState<MeetingDraft | null>(null);
 
   // When the server sends fresh data (e.g. moving to another month), use it.

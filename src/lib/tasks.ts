@@ -17,7 +17,7 @@ const COMPLETED_SHOWN = 300;
 
 // The Tasks tab: every open to-do (Open, In progress, Blocked), the most
 // recently finished ones (Done), and the meetings in the coming week.
-export async function getProjectTaskBoard(projectId: string, today: Day) {
+export async function getProjectTaskBoard(projectId: string, today: Day, include?: string | null) {
   const supabase = await createClient();
   const [open, done, meetings] = await Promise.all([
     supabase.from("tasks").select(TASK_COLUMNS).eq("project_id", projectId).is("completed_at", null),
@@ -36,7 +36,14 @@ export async function getProjectTaskBoard(projectId: string, today: Day) {
       .lte("meeting_date", addDays(today, 6)),
   ]);
   if (open.error || done.error || meetings.error) throw new Error("Couldn't load the to-dos.");
-  return { tasks: [...open.data, ...done.data] as Task[], meetings: meetings.data as Meeting[] };
+  const tasks = [...open.data, ...done.data] as Task[];
+  // A link to one to-do (from a notification or a chat) that's older than the
+  // finished ones shown: load it too, so it can open.
+  if (include && /^[0-9a-f-]{36}$/i.test(include) && !tasks.some((t) => t.id === include)) {
+    const { data } = await supabase.from("tasks").select(TASK_COLUMNS).eq("project_id", projectId).eq("id", include).maybeSingle();
+    if (data) tasks.push(data as Task);
+  }
+  return { tasks, meetings: meetings.data as Meeting[] };
 }
 
 // A month on the calendar (whole weeks, so the first and last rows include a
