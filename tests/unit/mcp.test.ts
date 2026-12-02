@@ -113,3 +113,14 @@ describe("the connector protocol", () => {
     expect(isRpcMessage("ping")).toBe(false);
   });
 });
+
+describe("naming several people", async () => {
+  const { splitPeople } = await import("@/lib/mcp/words");
+  it("splits lists of names", () => {
+    expect(splitPeople("Sam")).toEqual(["Sam"]);
+    expect(splitPeople("Sam, Priya and me")).toEqual(["Sam", "Priya", "me"]);
+    expect(splitPeople("Sam & Jo + Al; Kay")).toEqual(["Sam", "Jo", "Al", "Kay"]);
+    expect(splitPeople("  ")).toEqual([]);
+    expect(splitPeople("Alexandra")).toEqual(["Alexandra"]); // "and" inside a name isn't a split
+  });
+});

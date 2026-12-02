@@ -144,3 +144,11 @@ export function docText(doc: { content?: DocNode[] }): string {
 export function clip(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max)}\n… (cut short: ${text.length - max} more characters)`;
 }
+
+/** "Sam, Priya and me" / "Sam & Jo" / "Sam" → ["Sam", "Priya", "me"]. */
+export function splitPeople(text: string): string[] {
+  return text
+    .split(/\s*(?:,|;|&|\+|\band\b)\s*/i)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}

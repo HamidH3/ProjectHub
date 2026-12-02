@@ -2,6 +2,7 @@
 
 // The chat's windows: details (people, mute, rename/add/remove/leave for
 // groups), security codes, "Make a to-do" from a message, and deleting.
+import { cn } from "@/lib/utils";
 import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, Bell, BellOff, Loader2, LogOut, ShieldAlert, ShieldCheck, UserMinus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -327,7 +328,7 @@ export function MakeTodoDialog({
   const supabase = useMemo(() => createClient(), []);
   const [title, setTitle] = useState("");
   const [projectId, setProjectId] = useState("");
-  const [assignee, setAssignee] = useState("");
+  const [assignees, setAssignees] = useState<string[]>([]);
   const [due, setDue] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -337,7 +338,7 @@ export function MakeTodoDialog({
     setTitle(from?.body ? preview(from.body.text, 300) : "");
     setProjectId(chat.project_id ?? projects[0]?.id ?? "");
     const other = chat.kind === "direct" ? members.find((m) => m.user_id !== meId)?.user_id : from?.senderId !== meId ? from?.senderId : undefined;
-    setAssignee(other ?? "");
+    setAssignees(other ? [other] : []);
     setDue("");
   }
 
@@ -348,12 +349,12 @@ export function MakeTodoDialog({
     setBusy(true);
     const { data, error } = await supabase
       .from("tasks")
-      .insert({ project_id: projectId, title: t.slice(0, 300), assignee_id: assignee || null, scheduled_date: due || null, description: from?.body?.text ? `From a chat message:\n${from.body.text.slice(0, 4000)}` : null })
+      .insert({ project_id: projectId, title: t.slice(0, 300), assignee_ids: assignees, scheduled_date: due || null, description: from?.body?.text ? `From a chat message:\n${from.body.text.slice(0, 4000)}` : null })
       .select("id")
       .single();
     setBusy(false);
     if (error || !data) {
-      toast.error(error?.message?.includes("can't open this project") ? "That person isn't on this project, so the to-do can't be given to them." : "Couldn't make the to-do. Try again.");
+      toast.error(error?.message?.includes("can't open this project") ? "Someone you picked isn't on this project, so the to-do can't be given to them." : "Couldn't make the to-do. Try again.");
       return;
     }
     onMade({ id: data.id, projectId, title: t.slice(0, 300) });
@@ -366,7 +367,7 @@ export function MakeTodoDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Make a to-do</DialogTitle>
-          <DialogDescription>It&apos;s added to the project&apos;s Tasks, the person it&apos;s for is notified, and a link is posted in this chat.</DialogDescription>
+          <DialogDescription>It&apos;s added to the project&apos;s Tasks, everyone it&apos;s for is notified, and a link is posted in this chat.</DialogDescription>
         </DialogHeader>
         <form onSubmit={make} className="space-y-3">
           <div className="space-y-1.5">
@@ -383,21 +384,28 @@ export function MakeTodoDialog({
               ))}
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="todo-for">Who it&apos;s for</Label>
-              <select id="todo-for" value={assignee} onChange={(e) => setAssignee(e.target.value)} className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm">
-                <option value="">Nobody in particular</option>
-                <option value={meId}>Me</option>
-                {members
-                  .filter((m) => m.user_id !== meId)
-                  .map((m) => (
-                    <option key={m.user_id} value={m.user_id}>
-                      {nameOf(m.user_id)}
-                    </option>
-                  ))}
-              </select>
+          <fieldset className="space-y-1.5">
+            <legend className="text-sm font-medium">Who it&apos;s for</legend>
+            <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
+              {[meId, ...members.map((m) => m.user_id).filter((u) => u !== meId)].map((u) => {
+                const on = assignees.includes(u);
+                return (
+                  <button
+                    key={u}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setAssignees((cur) => (on ? cur.filter((x) => x !== u) : [...cur, u]))}
+                    className={cn("h-8 rounded-full border px-3 text-xs", on ? "border-primary/60 bg-primary/15 font-medium" : "border-border text-muted-foreground hover:text-foreground")}
+                  >
+                    {on ? "✓ " : ""}
+                    {u === meId ? "Me" : nameOf(u)}
+                  </button>
+                );
+              })}
             </div>
+            {!assignees.length && <p className="text-xs text-muted-foreground">Nobody in particular. Pick one or more people.</p>}
+          </fieldset>
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="todo-due">Due date</Label>
               <Input id="todo-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} />

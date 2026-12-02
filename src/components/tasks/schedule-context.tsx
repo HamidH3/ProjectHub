@@ -31,7 +31,7 @@ export type TaskInput = {
   scheduled_date: Day | null;
   due_time: string | null;
   priority: Priority | null;
-  assignee_id?: string | null; // who it's for (null = nobody in particular)
+  assignee_ids?: string[]; // who it's for (none = nobody in particular)
   status?: TaskStatus; // Open (default), In progress, Blocked or Done
 };
 export type TaskPatch = Partial<Omit<TaskInput, "project_id">> & { project_id?: string; completed_at?: string | null };
@@ -178,7 +178,7 @@ export function ScheduleProvider({
           scheduled_date: input.scheduled_date,
           due_time: input.due_time || null,
           priority: input.priority,
-          assignee_id: input.assignee_id ?? null,
+          assignee_ids: input.assignee_ids ?? [],
           ...statusChange(input.status ?? "open"),
         })
         .select(TASK_COLUMNS)

@@ -36,6 +36,7 @@ import {
   STATUS_LABEL,
   TASK_FILTERS,
   assignableFor,
+  assigneeWords,
   boardColumns,
   compareByDue,
   dueLabel,
@@ -47,7 +48,7 @@ import {
 } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 import { useSchedule } from "@/components/tasks/schedule-context";
-import { Avatar } from "@/components/tasks/assignee";
+import { Avatars } from "@/components/tasks/assignee";
 
 type View = "board" | "list";
 
@@ -323,7 +324,6 @@ function Card({ task, timezone, overlay = false }: { task: Task; timezone: strin
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: task.id, disabled: overlay });
   const done = isDone(task);
   const due = dueLabel(task, today, timezone);
-  const person = personOf(task.assignee_id);
   const priority = task.priority ? PRIORITIES[task.priority] : null;
   // Dragging with the mouse or a finger works anywhere on the card; with the
   // keyboard, from the handle (so Enter on the card still opens it).
@@ -363,9 +363,9 @@ function Card({ task, timezone, overlay = false }: { task: Task; timezone: strin
           </span>
         </span>
         {priority && <span className="sr-only">{priority.label} priority.</span>}
-        {person && (
+        {task.assignee_ids.length > 0 && (
           <span className="mt-2 inline-flex max-w-full items-center rounded-md bg-(--chip) px-1.5 py-0.5 text-[11px] text-muted-foreground">
-            <span className="truncate">{person.id === meId ? "you" : person.name}</span>
+            <span className="truncate">{assigneeWords(task.assignee_ids, meId, (x) => personOf(x)?.name)}</span>
           </span>
         )}
         <span className="mt-2 flex items-center justify-between gap-2">
@@ -377,7 +377,7 @@ function Card({ task, timezone, overlay = false }: { task: Task; timezone: strin
           >
             {due.text}
           </span>
-          {person && <Avatar name={person.name} mine={person.id === meId} className="size-6 text-[10px]" />}
+          <Avatars ids={task.assignee_ids} className="size-6 text-[10px]" />
         </span>
       </button>
       {!overlay && (
@@ -458,7 +458,6 @@ function TaskTable({ tasks, timezone }: { tasks: Task[]; timezone: string }) {
         <tbody>
           {rows.map((t) => {
             const due = dueLabel(t, today, timezone);
-            const person = personOf(t.assignee_id);
             return (
               <tr key={t.id} className="border-t border-border hover:bg-(--hover)">
                 <td className="max-w-0 px-3 py-2">
@@ -485,10 +484,10 @@ function TaskTable({ tasks, timezone }: { tasks: Task[]; timezone: string }) {
                   </select>
                 </td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">
-                  {person ? (
+                  {t.assignee_ids.length ? (
                     <span className="inline-flex items-center gap-1.5">
-                      <Avatar name={person.name} mine={person.id === meId} />
-                      {person.id === meId ? "You" : person.name}
+                      <Avatars ids={t.assignee_ids} />
+                      <span className="truncate">{capitalise(assigneeWords(t.assignee_ids, meId, (x) => personOf(x)?.name))}</span>
                     </span>
                   ) : (
                     "—"
@@ -520,3 +519,5 @@ function TaskTable({ tasks, timezone }: { tasks: Task[]; timezone: string }) {
     </div>
   );
 }
+
+const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

@@ -9,7 +9,7 @@
 
 The owner's own accounts, addresses and project refs are kept in `OWNER-NOTES.md` (owner only;
 left out of copies handed to anyone else). **Setting it up from scratch? Start with README.md.**
-Last updated: 2 December 2026 (the CRM in the Claude connector, per-member "CRM in Claude").
+Last updated: 2 December 2026 (to-dos for several people, progress alerts).
 
 ---
 
@@ -62,11 +62,13 @@ A private, invite-only web app for keeping every project in one place:
 - **To-dos** (the Tasks tab) are a **board**, like a kanban board: columns **Open / In progress /
   Blocked / Done** with counts and a "3/8 tasks done" bar. Drag a card to another column (or its ⋯
   menu; with the keyboard: the card's handle, Space, ← →, Space). Click a card to edit it:
-  status, **due date** (quick picks Today / Tomorrow / In a week / No due date), time, who it's for,
+  status, **due date** (quick picks Today / Tomorrow / In a week / No due date), time, **who it's for
+  (any number of people on the project: tick their names)**,
   priority, notes. Cards show who it's for and "Due today" / "Overdue · 27 Nov" / "Done 2d ago".
   Chips: Open / Today / This week / Overdue / Done / All; an **Anyone / Me / person** picker;
   search. **List** shows the same as a table (status changeable there). "Add task" at the foot
-  of a column starts a to-do in that status. Done and ticked-off always agree: ticking a to-do off
+  of a column starts a to-do in that status. Cards show everyone it's for ("you and Sam", overlapping
+  initials); the "Me" filter includes to-dos shared with others. Done and ticked-off always agree: ticking a to-do off
   on Home, the calendar or through Claude moves it to Done (migration 22). Code:
   `components/tasks/tasks-view.tsx`, board logic in `lib/schedule.ts` (tested). **Assign to**
   anyone on the project (members and admins); "Added by …" shows in the editor.
@@ -95,7 +97,8 @@ A private, invite-only web app for keeping every project in one place:
   reactions, edit/delete, read receipts, search inside a chat (on the device), mute, security codes,
   and **Make a to-do** from any message (posts a to-do card in the chat). Each person sets a
   **messages passphrase** once; a new browser asks for it. See section 17 and docs/MESSAGING.md.
-- **Notifications**: a to-do given to you, a to-do you set (or were given) finished by someone else,
+- **Notifications**: a to-do given to you (each person on it is told), a to-do you added or are on
+  started, blocked, finished or reopened by someone else,
   @mentions, being added to a group. Sidebar badges (Messages and Notifications, every 15 s),
   pop-ups with **Open to-do** (opens `/projects/<p>/tasks?task=<id>` with that to-do's window
   open), optional desktop alerts, and a Notifications page (filters, mark read, clear).
@@ -189,7 +192,7 @@ projecthub/
 ├─ vitest.config.mts, tests/unit/*.test.ts   ← automated tests
 ├─ .github/workflows/checks.yml ← GitHub runs the checks on every push
 ├─ supabase/
-│  ├─ migrations/               ← the 28 database changes, applied in order
+│  ├─ migrations/               ← the 29 database changes, applied in order
 │  └─ tests/security-check.sql  ← paste into Supabase SQL Editor to test the rules
 └─ src/
    ├─ proxy.ts                  ← runs before every page: refreshes the login, sends logged-out people to /login
@@ -282,7 +285,7 @@ $b = New-Object byte[] 48; [System.Security.Cryptography.RandomNumberGenerator]:
 | Task | Command |
 |---|---|
 | Run locally (uses **dev** database) | `npm run dev` → http://localhost:3000 |
-| All automated checks | `npm run check` (types + lint + 241 tests) |
+| All automated checks | `npm run check` (types + lint + 244 tests) |
 | Tests only / re-run on save | `npm test` / `npm run test:watch` |
 | Apply database changes to the **linked** project | `npx supabase db push --remote` (**always `--remote`**) |
 | See which migrations are applied | `npx supabase migration list --remote` |
@@ -394,7 +397,7 @@ one version); Vitest needing `@types/node@22`.
 
 ## 9. Database
 
-28 migrations in `supabase/migrations/`, applied in order:
+29 migrations in `supabase/migrations/`, applied in order:
 
 1. `20261111220000_schema.sql`: tables, enums, triggers (new user → profile; role and projects from the invitation)
 2. `20261111220100_security.sql`: RLS on everything, 2FA rule, logged-out lockout, rate-limit function
@@ -469,6 +472,11 @@ one version); Vitest needing `@types/node@22`.
     only); `private.via_connector()` (the token carries a `client_id`); `private.crm_user()` refuses
     connector requests unless the person is an admin or has CRM + CRM in Claude; turning CRM off
     turns CRM in Claude off
+29. `20261207120000_task_multiple_assignees.sql`: `tasks.assignee_ids` (everyone a to-do is for;
+    `assignee_id` is kept as the first of them, and a change to it alone swaps just that person);
+    each must be able to open the project and is taken off when they can't; new notification kinds
+    `task_started`, `task_blocked`, `task_reopened`; `task_assigned` for each person added and
+    `task_done` etc. to whoever added it and everyone on it (never the person who made the change)
 
 **Tables**: `profiles`, `projects`, `project_members`, `notes`, `tasks`, `meetings`, `files`,
 `folders`, `invitations`, `activity_logs`, `project_views`, `app_settings`, `rate_limits`,
@@ -638,11 +646,11 @@ All built 6–13 November 2026 with Claude, step by step:
 19. Company CRM: accounts, contacts, pipeline board, activities, delivery, issues, reports,
     Excel tracker import, project/Messages/notification/Outlook links
 
-Now: 28 database changes, 241 automated tests, the database security check, and browser runs
+Now: 29 database changes, 244 automated tests, the database security check, and browser runs
 against the practice database: connector (38 steps), the CRM through the connector and its switch (64), meeting recorder (56 + 4 retry), notes after
 switching tabs (23), permissions (29), project creators (16), live notes/download/expand (29),
 pictures/layout/right-click/double-click/hiding (40), Outlook calendar (46, against stand-ins for
-Microsoft; real Microsoft sign-in still needs trying on the live site), Tasks board (36),
+Microsoft; real Microsoft sign-in still needs trying on the live site), Tasks board (36), to-dos for several people and their alerts (28),
 Messages and notifications with four people in separate browsers (72), project chats reaching
 everyone (9), newcomers reading the whole history (13), the CRM (72: access, import, accounts,
 duplicates, projects, activities, notifications, reminders, board by mouse and keyboard, lost/won,
@@ -659,7 +667,7 @@ signs in to ProjectHub and presses **Allow**. Claude can then use these tools as
 | Reads | Writes (nothing is ever deleted) |
 |---|---|
 | CRM (admins, and members with **CRM in Claude**): `crm_overview`, `crm_find`, `crm_get_account`, `crm_get_deal`, `crm_list_deals`, `crm_list_activities`, `crm_list_issues`, `crm_list_deliveries` | CRM: `crm_add_account`, `crm_add_contact`, `crm_add_deal`, `crm_update_deal`, `crm_add_activity`, `crm_update_activity`, `crm_add_issue`, `crm_update_issue`, `crm_add_delivery`, `crm_update_delivery` |
-| `about_me`, `list_projects`, `list_todos` (overdue / today / this week / for me…), `list_meetings`, `list_notes`, `read_note`, `search` | `add_todo`, `update_todo` (tick off, reopen, move to In progress / Blocked / Done, change due day, assign), `add_meeting`, `add_note` (in your own section, or with `ai: true` in the shared AI notes), `add_to_note` (your own notes and AI notes) |
+| `about_me`, `list_projects`, `list_todos` (overdue / today / this week / for me, including shared ones…), `list_meetings`, `list_notes`, `read_note`, `search` | `add_todo` (for one or several people: "Sam and Priya"), `update_todo` (tick off, reopen, move to In progress / Blocked / Done, change due day, `for` / `also_for` / `no_longer_for`), `add_meeting`, `add_note` (in your own section, or with `ai: true` in the shared AI notes), `add_to_note` (your own notes and AI notes) |
 
 Dates like "tomorrow", "Friday" and "2pm" are understood in the person's time zone. Each person
 connects their own Claude account; it uses their own Claude plan, and costs ProjectHub nothing.

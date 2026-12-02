@@ -10,7 +10,7 @@ import type { Day } from "@/lib/days";
 import { cn } from "@/lib/utils";
 import { useSchedule } from "@/components/tasks/schedule-context";
 import { ProjectSelect } from "@/components/tasks/schedule-dialogs";
-import { AssigneeSelect } from "@/components/tasks/assignee";
+import { AssigneesPicker } from "@/components/tasks/assignee";
 import { assignableFor } from "@/lib/schedule";
 
 const smallField =
@@ -19,7 +19,7 @@ const smallField =
 export function QuickAdd({ defaultDay }: { defaultDay: Day | null }) {
   const { projects, fixedProjectId, team, meId, addTask } = useSchedule();
   const [title, setTitle] = useState("");
-  const [assigneeId, setAssigneeId] = useState("");
+  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [day, setDay] = useState<string>(defaultDay ?? "");
   const [time, setTime] = useState("");
   const [priority, setPriority] = useState<Priority | "">("");
@@ -37,7 +37,7 @@ export function QuickAdd({ defaultDay }: { defaultDay: Day | null }) {
         scheduled_date: day || null,
         due_time: time || null,
         priority: priority || null,
-        assignee_id: assigneeId || null,
+        assignee_ids: assigneeIds,
       });
       if (ok) {
         // Keep the day, project and person so you can add several in a row.
@@ -89,19 +89,14 @@ export function QuickAdd({ defaultDay }: { defaultDay: Day | null }) {
               value={projectId}
               onChange={(id) => {
                 setProjectId(id);
-                if (assigneeId && !assignableFor(team, id, meId).some((p) => p.id === assigneeId)) setAssigneeId("");
+                const onIt = new Set(assignableFor(team, id, meId).map((p) => p.id));
+                setAssigneeIds((ids) => ids.filter((x) => onIt.has(x)));
               }}
             />
           </div>
         )}
         <div className="w-44">
-          <AssigneeSelect
-            projectId={projectId}
-            value={assigneeId}
-            onChange={setAssigneeId}
-            emptyLabel="Assign to…"
-            className={cn("h-8 text-xs", !assigneeId && "text-muted-foreground")}
-          />
+          <AssigneesPicker variant="menu" projectId={projectId} value={assigneeIds} onChange={setAssigneeIds} emptyLabel="Assign to…" />
         </div>
         <Button type="submit" size="sm" disabled={pending || !title.trim() || !projectId}>
           Add

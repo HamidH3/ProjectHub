@@ -21,7 +21,7 @@ const today = "2026-11-12";
 let i = 0;
 const task = (title: string, extra: Partial<Task> = {}): Task => ({
   id: title, project_id: "p", title, description: null, scheduled_date: today, due_time: null, priority: null,
-  status: extra.completed_at ? "done" : "open", completed_at: null, position: "a0", assignee_id: null, created_by: null,
+  status: extra.completed_at ? "done" : "open", completed_at: null, position: "a0", assignee_id: null, assignee_ids: [], created_by: null,
   created_at: `2026-11-01T00:00:${String(i++).padStart(2, "0")}Z`, ...extra,
 });
 
@@ -122,9 +122,9 @@ describe("the Tasks board", () => {
   const tasks = [
     task("Open, due today", { scheduled_date: T, priority: "low" }),
     task("Open, due Friday", { scheduled_date: "2026-12-04" }),
-    task("Open, overdue", { scheduled_date: "2026-11-27", assignee_id: "me" }),
+    task("Open, overdue", { scheduled_date: "2026-11-27", assignee_id: "me", assignee_ids: ["me"] }),
     task("Open, no date", { scheduled_date: null }),
-    task("In progress, later", { status: "in_progress", scheduled_date: "2026-12-20", assignee_id: "sam" }),
+    task("In progress, later", { status: "in_progress", scheduled_date: "2026-12-20", assignee_id: "sam", assignee_ids: ["sam", "me"] }),
     task("Blocked", { status: "blocked", scheduled_date: null, description: "waiting on the MoU" }),
     task("Done yesterday", { status: "done", completed_at: "2026-11-29T10:00:00Z", scheduled_date: "2026-11-27" }),
     task("Done today", { status: "done", completed_at: "2026-11-30T09:00:00Z" }),
@@ -152,7 +152,8 @@ describe("the Tasks board", () => {
     expect(f("all")).toHaveLength(tasks.length);
   });
   it("filters by who it's for and by words", () => {
-    expect(f("all", "me")).toEqual(["Open, overdue"]);
+    expect(f("all", "me")).toEqual(["Open, overdue", "In progress, later"]); // shared with Sam counts too
+    expect(f("all", "sam")).toEqual(["In progress, later"]);
     expect(f("open", "none")).toEqual(["Open, due today", "Open, due Friday", "Open, no date", "Blocked"]);
     expect(f("all", "", "  MOU  ")).toEqual(["Blocked"]);
     expect(f("all", "", "open friday")).toEqual(["Open, due Friday"]);
@@ -173,5 +174,23 @@ describe("the Tasks board", () => {
     expect(statusChange("done", now)).toEqual({ status: "done", completed_at: "2026-11-30T12:00:00.000Z" });
     expect(statusChange("blocked", now)).toEqual({ status: "blocked", completed_at: null });
     expect(STATUS_LABEL.in_progress).toBe("In progress");
+  });
+});
+
+describe("who a to-do is for, in words", async () => {
+  const { assigneeWords } = await import("@/lib/schedule");
+  const names: Record<string, string> = { sam: "Sam", pri: "Priya", jo: "Jo", al: "Al" };
+  const w = (ids: string[], max?: number) => assigneeWords(ids, "me", (id) => names[id], max);
+  it("names one, two or three people, you first", () => {
+    expect(w([])).toBe("");
+    expect(w(["me"])).toBe("you");
+    expect(w(["sam"])).toBe("Sam");
+    expect(w(["sam", "me"])).toBe("you and Sam");
+    expect(w(["sam", "pri", "me"])).toBe("you, Sam and Priya");
+  });
+  it("sums up longer lists", () => {
+    expect(w(["sam", "pri", "jo", "al"])).toBe("Sam, Priya and 2 others");
+    expect(w(["sam", "pri", "jo", "al"], 99)).toBe("Sam, Priya, Jo and Al");
+    expect(w(["gone"])).toBe("someone");
   });
 });

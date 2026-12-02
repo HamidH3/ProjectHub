@@ -8,7 +8,7 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { dayLabel, shortTime } from "@/lib/days";
 import { colorOf } from "@/lib/project-colors";
-import { compareMeetings, compareTasks, type Meeting, type Task } from "@/lib/schedule";
+import { assigneeWords, compareMeetings, compareTasks, type Meeting, type Task } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 import { useSchedule } from "@/components/tasks/schedule-context";
 import { StickyNote } from "@/components/home/sticky-note";
@@ -41,11 +41,7 @@ function TaskLine({ task, note: extra }: { task: Task; note?: string }) {
   const { setTaskDraft, personOf, meId } = useSchedule();
   const done = Boolean(task.completed_at);
   const time = shortTime(task.due_time);
-  const forWho = task.assignee_id
-    ? task.assignee_id === meId
-      ? "For you"
-      : `For ${personOf(task.assignee_id)?.name ?? "someone"}`
-    : null;
+  const forWho = task.assignee_ids.length ? `For ${assigneeWords(task.assignee_ids, meId, (id) => personOf(id)?.name)}` : null;
   const note = [forWho, extra].filter(Boolean).join(" · ");
   return (
     <li className="flex items-start gap-2.5">

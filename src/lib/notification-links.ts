@@ -1,6 +1,6 @@
 // What a notification says, and where clicking it goes. Shared by the bell
 // (pop-ups), the Notifications page and the tests.
-export type NotificationKind = "task_assigned" | "task_done" | "mention" | "added_to_chat" | "crm_assigned" | "crm_handoff" | "crm_issue" | "crm_due" | "crm_review";
+export type NotificationKind = "task_assigned" | "task_done" | "task_started" | "task_blocked" | "task_reopened" | "mention" | "added_to_chat" | "crm_assigned" | "crm_handoff" | "crm_issue" | "crm_due" | "crm_review";
 
 export type NotificationRow = {
   id: string;
@@ -44,6 +44,9 @@ export function notificationHref(n: Pick<NotificationRow, "kind" | "project_id" 
   switch (n.kind) {
     case "task_assigned":
     case "task_done":
+    case "task_started":
+    case "task_blocked":
+    case "task_reopened":
       if (project && task) return `/projects/${project}/tasks?task=${task}`;
       return project ? `/projects/${project}/tasks` : "/notifications";
     case "mention":
@@ -75,6 +78,12 @@ export function notificationAction(kind: string, actor: string | null, crmType?:
       return `${who} gave you a to-do`;
     case "task_done":
       return `${who} finished a to-do`;
+    case "task_started":
+      return `${who} started a to-do`;
+    case "task_blocked":
+      return `${who} marked a to-do as blocked`;
+    case "task_reopened":
+      return `${who} reopened a to-do`;
     case "mention":
       return `${who} mentioned you`;
     case "added_to_chat":

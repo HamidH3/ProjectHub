@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, AtSign, Bell, BellOff, Briefcase, CalendarClock, CheckCheck, CircleCheck, ListTodo, MoreHorizontal, Trash2, Users } from "lucide-react";
+import { AlertTriangle, AtSign, Bell, BellOff, Briefcase, CalendarClock, CheckCheck, CircleCheck, ListTodo, MoreHorizontal, OctagonAlert, PlayCircle, RotateCcw, Trash2, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { dayGroup, notificationAction, notificationHref, notificationJoiner } from "@/lib/notification-links";
@@ -29,6 +29,9 @@ function KindIcon({ kind }: { kind: string }) {
   const cls = "size-4";
   if (kind === "task_assigned") return <ListTodo className={cls} />;
   if (kind === "task_done") return <CircleCheck className={cls} />;
+  if (kind === "task_started") return <PlayCircle className={cls} />;
+  if (kind === "task_blocked") return <OctagonAlert className={cls} />;
+  if (kind === "task_reopened") return <RotateCcw className={cls} />;
   if (kind === "mention") return <AtSign className={cls} />;
   if (kind === "crm_due" || kind === "crm_review") return <CalendarClock className={cls} />;
   if (kind === "crm_issue") return <AlertTriangle className={cls} />;
@@ -182,7 +185,7 @@ export function NotificationsView({ initial, timezone }: { initial: Notification
                     aria-hidden
                     className={cn(
                       "mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full",
-                      n.kind === "task_done" || n.kind === "crm_handoff" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : n.kind === "crm_issue" ? "bg-red-500/15 text-red-600 dark:text-red-400" : "bg-primary/15 text-primary",
+                      n.kind === "task_done" || n.kind === "crm_handoff" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : n.kind === "crm_issue" || n.kind === "task_blocked" ? "bg-red-500/15 text-red-600 dark:text-red-400" : "bg-primary/15 text-primary",
                     )}
                   >
                     <KindIcon kind={n.kind} />

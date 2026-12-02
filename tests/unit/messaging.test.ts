@@ -102,6 +102,12 @@ describe("notifications", () => {
   it("say what happened", () => {
     expect(notificationAction("task_assigned", "Sam")).toBe("Sam gave you a to-do");
     expect(notificationAction("task_done", null)).toBe("Someone finished a to-do");
+    expect(notificationAction("task_started", "Sam")).toBe("Sam started a to-do");
+    expect(notificationAction("task_blocked", "Sam")).toBe("Sam marked a to-do as blocked");
+    expect(notificationAction("task_reopened", "Sam")).toBe("Sam reopened a to-do");
+    for (const kind of ["task_started", "task_blocked", "task_reopened"]) {
+      expect(notificationHref({ kind, project_id: P, task_id: P, conversation_id: null, message_id: null })).toBe(`/projects/${P}/tasks?task=${P}`);
+    }
     expect(notificationSentence({ kind: "mention", title: "Launch team" }, "Sam")).toBe("Sam mentioned you in Launch team");
     expect(notificationSentence({ kind: "task_assigned", title: "Call Zeiss" }, "Sam")).toBe("Sam gave you a to-do: Call Zeiss");
     expect(notificationSentence({ kind: "added_to_chat", title: "Chatoo Opticians" }, "Sam")).toBe("Sam added you to Chatoo Opticians");

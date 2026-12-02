@@ -70,7 +70,7 @@ export function TaskItem({
         {status.label}
       </span>
     ),
-    task.assignee_id && <AssigneeBadge key="for" assigneeId={task.assignee_id} />,
+    task.assignee_ids.length > 0 && <AssigneeBadge key="for" ids={task.assignee_ids} />,
     showDate && task.scheduled_date && (
       <span key="date" className={cn(overdue && "text-(--danger-soft)")}>
         {dayLabel(task.scheduled_date, today)}

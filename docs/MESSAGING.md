@@ -32,8 +32,10 @@
 **Notifications** (sidebar → Notifications, the bell on a phone)
 
 You get a notification when:
-- a to-do is given to you (when it's created for you, or reassigned to you)
-- a to-do you added, or that was for you, is finished by someone else
+- a to-do is given to you (when it's created for you, or you're added to it). A to-do can be for
+  several people; each of them is told
+- a to-do you added, or that's for you, moves on: someone **starts** it (In progress), marks it
+  **Blocked**, **finishes** it, or **reopens** it. You're never told about your own changes
 - someone @mentions you
 - someone adds you to a group, or starts a chat for a project you're on
 

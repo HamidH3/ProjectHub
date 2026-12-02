@@ -2288,6 +2288,7 @@ export type Database = {
       tasks: {
         Row: {
           assignee_id: string | null
+          assignee_ids: string[]
           completed_at: string | null
           created_at: string
           created_by: string | null
@@ -2306,6 +2307,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           assignee_id?: string | null
+          assignee_ids?: string[]
           completed_at?: string | null
           created_at?: string
           created_by?: string | null
@@ -2323,6 +2325,7 @@ export type Database = {
         }
         Update: {
           assignee_id?: string | null
+          assignee_ids?: string[]
           completed_at?: string | null
           created_at?: string
           created_by?: string | null

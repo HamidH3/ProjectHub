@@ -29,7 +29,7 @@ import {
 } from "@/lib/schedule";
 import { keyBetween } from "@/lib/note-tree";
 import { parseDrawing } from "@/lib/drawing";
-import { clip, docText, parseDay, parseTime, pickByName, textToDoc } from "@/lib/mcp/words";
+import { clip, docText, parseDay, parseTime, pickByName, splitPeople, textToDoc } from "@/lib/mcp/words";
 import type { ToolDefinition, ToolResult } from "@/lib/mcp/protocol";
 
 /** crm: this person may use the CRM through Claude (an admin, or "CRM" plus "CRM in Claude"). */
@@ -95,7 +95,7 @@ export const TOOLS: ToolDefinition[] = [
         day: { type: "string", description: "When: YYYY-MM-DD, today, tomorrow, or a weekday. Leave out for no day." },
         time: { type: "string", description: "Optional time, e.g. 14:30 or 2pm (needs a day)." },
         priority: { type: "string", enum: PRIORITY_NAMES, description: "Optional priority." },
-        for: { type: "string", description: "Who it's for: 'me' or a person on the project. Leave out for nobody in particular." },
+        for: { type: "string", description: "Who it's for: 'me' and/or people on the project, e.g. 'Sam' or 'Sam, Priya and me'. Each is told. Leave out for nobody in particular." },
         notes: { type: "string", description: "Optional extra details." },
       },
       required: ["project", "title"],
@@ -123,7 +123,9 @@ export const TOOLS: ToolDefinition[] = [
         day: { type: "string", description: "New day (YYYY-MM-DD, today, tomorrow, a weekday) or 'none'." },
         time: { type: "string", description: "New time (e.g. 14:30) or 'none'." },
         priority: { type: "string", enum: [...PRIORITY_NAMES, "none"] },
-        for: { type: "string", description: "'me', a person's name, or 'nobody'." },
+        for: { type: "string", description: "Replaces who it's for: 'me', names ('Sam and Priya'), or 'nobody'." },
+        also_for: { type: "string", description: "Adds people to it, keeping the others (e.g. 'Sam')." },
+        no_longer_for: { type: "string", description: "Takes people off it, keeping the others." },
         notes: { type: "string" },
       },
       required: ["todo"],
@@ -276,6 +278,22 @@ function findPerson(team: Team, projectId: string, me: Me, query: string): { id:
   return "error" in found ? found : { id: found.item.id, name: found.item.id === me.id ? "you" : found.item.name };
 }
 
+/** Several people at once ("Sam, Priya and me"); [] for nobody. */
+function findPeople(team: Team, projectId: string, me: Me, query: string): { ids: string[]; names: string[] } | { error: string } {
+  const ids: string[] = [];
+  const names: string[] = [];
+  for (const part of splitPeople(query)) {
+    const found = findPerson(team, projectId, me, part);
+    if ("error" in found) return found;
+    if (found.id && !ids.includes(found.id)) {
+      ids.push(found.id);
+      names.push(found.name);
+    }
+  }
+  return { ids, names };
+}
+const listWords = (names: string[]) => (names.length <= 1 ? (names[0] ?? "nobody") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
 function nameOf(team: Team, me: Me, id: string | null) {
   if (!id) return null;
   if (id === me.id) return "you";
@@ -291,7 +309,7 @@ function todoLine(t: Task, projectName: string | undefined, team: Team, ctx: Too
     t.status === "in_progress" || t.status === "blocked" ? STATUS_LABEL[t.status] : null,
     "due " + dayText(t.scheduled_date, ctx.today) + (t.due_time ? ` ${shortTime(t.due_time)}` : ""),
     t.priority ? `${t.priority} priority` : null,
-    t.assignee_id ? `for ${nameOf(team, ctx.me, t.assignee_id)}` : null,
+    t.assignee_ids.length ? `for ${listWords(t.assignee_ids.map((x) => nameOf(team, ctx.me, x) ?? "someone"))}` : null,
     projectName,
   ].filter(Boolean);
   return `- [${t.completed_at ? "x" : " "}] ${t.title} · ${bits.join(" · ")} · id ${t.id}`;
@@ -306,7 +324,7 @@ function todoData(t: Task, projectName: string | undefined, team: Team, me: Me) 
     day: t.scheduled_date,
     time: shortTime(t.due_time),
     priority: t.priority,
-    for: nameOf(team, me, t.assignee_id),
+    for: t.assignee_ids.map((x) => nameOf(team, me, x)),
     done: Boolean(t.completed_at),
     status: t.status,
     notes: t.description,
@@ -396,12 +414,12 @@ export async function callTool(name: string, args: Args, ctx: ToolContext): Prom
       const who = str(args.for);
       if (who) {
         const w = who.trim().toLowerCase();
-        if (["me", "myself", "i"].includes(w)) q = q.eq("assignee_id", me.id);
-        else if (["unassigned", "nobody", "none"].includes(w)) q = q.is("assignee_id", null);
+        if (["me", "myself", "i"].includes(w)) q = q.contains("assignee_ids", [me.id]);
+        else if (["unassigned", "nobody", "none"].includes(w)) q = q.filter("assignee_ids", "eq", "{}");
         else {
           const person = pickByName(team.people, who, "person");
           if ("error" in person) return fail(person.error);
-          q = q.eq("assignee_id", person.item.id);
+          q = q.contains("assignee_ids", [person.item.id]);
         }
       }
       const { data, error } = await q;
@@ -430,12 +448,12 @@ export async function callTool(name: string, args: Args, ctx: ToolContext): Prom
       if (time && !d.day) return fail("A time needs a day too.");
       const priority = str(args.priority) as Priority | undefined;
       if (priority && !PRIORITY_NAMES.includes(priority)) return fail(`Priority must be one of: ${PRIORITY_NAMES.join(", ")}.`);
-      let assignee: { id: string | null; name: string } = { id: null, name: "nobody" };
+      let assignees: { ids: string[]; names: string[] } = { ids: [], names: [] };
       if (str(args.for)) {
         const team = await loadTeam(ctx);
-        const found = findPerson(team, p.item.id, me, str(args.for)!);
+        const found = findPeople(team, p.item.id, me, str(args.for)!);
         if ("error" in found) return fail(found.error);
-        assignee = found;
+        assignees = found;
       }
       const notes = str(args.notes)?.trim().slice(0, DESCRIPTION_MAX) || null;
       const { data, error } = await supabase
@@ -447,13 +465,13 @@ export async function callTool(name: string, args: Args, ctx: ToolContext): Prom
           scheduled_date: d.day,
           due_time: time,
           priority: priority ?? null,
-          assignee_id: assignee.id,
+          assignee_ids: assignees.ids,
         })
         .select("id")
         .single();
-      if (error) return fail(error.message.includes("can't open this project") ? "That person isn't on this project." : `Couldn't add it: ${error.message}`);
+      if (error) return fail(error.message.includes("can't open this project") ? "Someone you named isn't on this project." : `Couldn't add it: ${error.message}`);
       return {
-        text: `Added "${title.trim()}" to ${p.item.name} · ${dayText(d.day, today)}${time ? ` ${time}` : ""}${priority ? ` · ${priority} priority` : ""}${assignee.id ? ` · for ${assignee.name}` : ""}. (id ${data.id})`,
+        text: `Added "${title.trim()}" to ${p.item.name} · ${dayText(d.day, today)}${time ? ` ${time}` : ""}${priority ? ` · ${priority} priority` : ""}${assignees.ids.length ? ` · for ${listWords(assignees.names)} (they've been told)` : ""}. (id ${data.id})`,
         data: { id: data.id },
       };
     }
@@ -519,20 +537,26 @@ export async function callTool(name: string, args: Args, ctx: ToolContext): Prom
         patch.priority = pr === "none" ? null : (pr as Priority);
         said.push(pr === "none" ? "no priority" : `${pr} priority`);
       }
-      if (str(args.for) !== undefined) {
+      if (str(args.for) !== undefined || str(args.also_for) || str(args.no_longer_for)) {
         const team = await loadTeam(ctx);
-        const person = findPerson(team, task.project_id, me, str(args.for)!);
-        if ("error" in person) return fail(person.error);
-        patch.assignee_id = person.id;
-        said.push(person.id ? `for ${person.name}` : "for nobody in particular");
+        let ids = [...task.assignee_ids];
+        for (const [key, how] of [["for", "set"], ["also_for", "add"], ["no_longer_for", "remove"]] as const) {
+          const text = str(args[key]);
+          if (text === undefined) continue;
+          const found = findPeople(team, task.project_id, me, text);
+          if ("error" in found) return fail(found.error);
+          ids = how === "set" ? found.ids : how === "add" ? [...ids, ...found.ids.filter((x) => !ids.includes(x))] : ids.filter((x) => !found.ids.includes(x));
+        }
+        patch.assignee_ids = ids;
+        said.push(ids.length ? `for ${listWords(ids.map((x) => nameOf(team, me, x) ?? "someone"))}` : "for nobody in particular");
       }
       if (str(args.notes) !== undefined) {
         patch.description = str(args.notes)!.trim().slice(0, DESCRIPTION_MAX) || null;
         said.push("notes updated");
       }
-      if (said.length === 0) return fail("Nothing to change: say what to update (done, title, day, time, priority, for, notes).");
+      if (said.length === 0) return fail("Nothing to change: say what to update (done, title, day, time, priority, for, also_for, no_longer_for, notes).");
       const { error: upErr, data: updated } = await supabase.from("tasks").update(patch).eq("id", task.id).select("id");
-      if (upErr) return fail(upErr.message.includes("can't open this project") ? "That person isn't on this project." : `Couldn't update it: ${upErr.message}`);
+      if (upErr) return fail(upErr.message.includes("can't open this project") ? "Someone you named isn't on this project." : `Couldn't update it: ${upErr.message}`);
       if (!updated?.length) return fail("You can't change that to-do.");
       return { text: `"${task.title}": ${said.join(", ")}.`, data: { id: task.id } };
     }

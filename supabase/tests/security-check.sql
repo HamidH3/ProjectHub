@@ -570,6 +570,36 @@ select rls_check.refused($$update public.notifications set title = 'changed'$$, 
 select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
 select rls_check.ok((select count(*) from public.notifications where kind = 'task_done' and title = 'rlscheck notify Carol') = 1, 'when someone finishes a to-do you added, you are told');
 select rls_check.ok((select count(*) from public.notifications where kind = 'task_assigned' and title = 'rlscheck Alice for herself') = 0, 'giving yourself a to-do does not notify you');
+
+-- To-dos for several people (migration 29)
+insert into public.tasks (project_id, title, assignee_ids) values ('0e0e0000-0000-4000-8000-0000000000a0', 'rlscheck for two', array['0e0e0000-0000-4000-8000-00000000ca01', '0e0e0000-0000-4000-8000-00000000da7e', '0e0e0000-0000-4000-8000-00000000ca01']::uuid[]);
+select rls_check.ok((select assignee_ids from public.tasks where title = 'rlscheck for two') = array['0e0e0000-0000-4000-8000-00000000ca01', '0e0e0000-0000-4000-8000-00000000da7e']::uuid[], 'a to-do can be for several people (each once)');
+select rls_check.ok((select assignee_id from public.tasks where title = 'rlscheck for two') = '0e0e0000-0000-4000-8000-00000000ca01', '…and the old single column shows the first of them');
+select rls_check.refused($$insert into public.tasks (project_id, title, assignee_ids) values ('0e0e0000-0000-4000-8000-0000000000a0', 'rlscheck with Bob', array['0e0e0000-0000-4000-8000-00000000ca01', '0e0e0000-0000-4000-8000-000000000b0b']::uuid[])$$, 'a to-do cannot be for someone who cannot open the project, even alongside others');
+select rls_check.refused($$update public.tasks set assignee_ids = assignee_ids || '0e0e0000-0000-4000-8000-000000000b0b'::uuid where title = 'rlscheck for two'$$, '…nor can they be added to one later');
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+select rls_check.ok((select count(*) from public.notifications where kind = 'task_assigned' and title = 'rlscheck for two' and user_id = '0e0e0000-0000-4000-8000-00000000ca01') = 1 and (select count(*) from public.notifications where kind = 'task_assigned' and title = 'rlscheck for two' and user_id = '0e0e0000-0000-4000-8000-00000000da7e') = 1 and (select count(*) from public.notifications where kind = 'task_assigned' and title = 'rlscheck for two' and user_id = '0e0e0000-0000-4000-8000-00000000a11c') = 0, 'everyone a to-do is for is told they were given it (not whoever gave it)');
+set local role authenticated;
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000ca01', 'aal2');
+update public.tasks set status = 'in_progress' where title = 'rlscheck for two';
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+select rls_check.ok((select count(*) from public.notifications where kind = 'task_started' and title = 'rlscheck for two' and user_id = '0e0e0000-0000-4000-8000-00000000da7e') = 1 and (select count(*) from public.notifications where kind = 'task_started' and title = 'rlscheck for two' and user_id = '0e0e0000-0000-4000-8000-00000000a11c') = 1 and (select count(*) from public.notifications where kind = 'task_started' and title = 'rlscheck for two' and user_id = '0e0e0000-0000-4000-8000-00000000ca01') = 0, 'when one of them starts it, the others and whoever added it are told (not them)');
+set local role authenticated;
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000da7e', 'aal2');
+update public.tasks set status = 'blocked' where title = 'rlscheck for two';
+update public.tasks set status = 'done' where title = 'rlscheck for two';
+update public.tasks set status = 'open' where title = 'rlscheck for two';
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+select rls_check.ok((select count(*) from public.notifications where kind = 'task_blocked' and title = 'rlscheck for two' and user_id = '0e0e0000-0000-4000-8000-00000000ca01') = 1 and (select count(*) from public.notifications where kind = 'task_done' and title = 'rlscheck for two' and user_id = '0e0e0000-0000-4000-8000-00000000ca01') = 1 and (select count(*) from public.notifications where kind = 'task_done' and title = 'rlscheck for two' and user_id = '0e0e0000-0000-4000-8000-00000000a11c') = 1 and (select count(*) from public.notifications where kind = 'task_reopened' and title = 'rlscheck for two' and user_id = '0e0e0000-0000-4000-8000-00000000ca01') = 1 and (select count(*) from public.notifications where kind = 'task_done' and title = 'rlscheck for two' and user_id = '0e0e0000-0000-4000-8000-00000000da7e') = 0, '…the same for blocked, done and reopened');
+select rls_check.ok((select count(*) from public.notifications where title = 'rlscheck for two' and kind = 'task_assigned') = 2, '…and changing its status doesn''t send "given you a to-do" again');
+set local role authenticated;
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal2');
+update public.tasks set assignee_id = '0e0e0000-0000-4000-8000-00000000a11c' where title = 'rlscheck for two';
+select rls_check.ok((select assignee_ids from public.tasks where title = 'rlscheck for two') = array['0e0e0000-0000-4000-8000-00000000a11c', '0e0e0000-0000-4000-8000-00000000da7e']::uuid[], 'an app still using the old single column only swaps that one person');
+insert into public.tasks (project_id, title, assignee_ids) values ('0e0e0000-0000-4000-8000-0000000000a0', 'rlscheck for Carol and Alice', array['0e0e0000-0000-4000-8000-00000000ca01', '0e0e0000-0000-4000-8000-00000000a11c']::uuid[]);
 reset role;
 select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
 set local role anon;
@@ -686,6 +716,7 @@ reset role;
 -- Taken off a project / no longer an admin: their to-dos there become unassigned
 delete from public.project_members where project_id = '0e0e0000-0000-4000-8000-0000000000a0' and user_id = '0e0e0000-0000-4000-8000-00000000ca01';
 select rls_check.ok((select assignee_id from public.tasks where title = 'rlscheck for Carol') is null, 'taking someone off a project unassigns their to-dos there');
+select rls_check.ok((select assignee_ids from public.tasks where title = 'rlscheck for Carol and Alice') = array['0e0e0000-0000-4000-8000-00000000a11c']::uuid[], '…taking just them off a to-do that is for several people');
 select rls_check.ok(not exists (select 1 from public.conversation_members where conversation_id = current_setting('rls.pchat')::uuid and user_id = '0e0e0000-0000-4000-8000-00000000ca01'), '…and takes them out of the project chat');
 -- Nobody logged in (as when a role is changed in the Supabase dashboard).
 select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);

@@ -24,7 +24,7 @@ import {
 import { addDays, shortTime } from "@/lib/days";
 import { cn } from "@/lib/utils";
 import { useSchedule, type MeetingDraft, type TaskDraft } from "@/components/tasks/schedule-context";
-import { AssigneeSelect } from "@/components/tasks/assignee";
+import { AssigneesPicker } from "@/components/tasks/assignee";
 import { assignableFor } from "@/lib/schedule";
 
 export function ScheduleDialogs() {
@@ -109,7 +109,7 @@ function TaskForm({ draft }: { draft: TaskDraft }) {
   const [time, setTime] = useState(shortTime(start.due_time) ?? "");
   const [priority, setPriority] = useState<Priority | null>(start.priority ?? null);
   const [projectId, setProjectId] = useState(start.project_id ?? fixedProjectId ?? projects[0]?.id ?? "");
-  const [assigneeId, setAssigneeId] = useState(start.assignee_id ?? "");
+  const [assigneeIds, setAssigneeIds] = useState<string[]>(start.assignee_ids ?? []);
   const [status, setStatus] = useState<TaskStatus>(
     existing ? (isDone(existing) ? "done" : existing.status) : (("defaults" in draft && draft.defaults.status) || "open"),
   );
@@ -118,7 +118,8 @@ function TaskForm({ draft }: { draft: TaskDraft }) {
   // Moving it to another project: keep the person only if they're on that one too.
   function changeProject(id: string) {
     setProjectId(id);
-    if (assigneeId && !assignableFor(team, id, meId).some((p) => p.id === assigneeId)) setAssigneeId("");
+    const onIt = new Set(assignableFor(team, id, meId).map((p) => p.id));
+    setAssigneeIds((ids) => ids.filter((x) => onIt.has(x)));
   }
   const [pending, startTransition] = useTransition();
   const close = () => setTaskDraft(null);
@@ -132,7 +133,7 @@ function TaskForm({ draft }: { draft: TaskDraft }) {
         scheduled_date: date || null,
         due_time: time || null,
         priority,
-        assignee_id: assigneeId || null,
+        assignee_ids: assigneeIds,
         status,
       };
       const ok = existing
@@ -223,8 +224,9 @@ function TaskForm({ draft }: { draft: TaskDraft }) {
         )}
 
         <div className="grid gap-1.5">
-          <Label htmlFor="task-assignee">Assign to</Label>
-          <AssigneeSelect id="task-assignee" projectId={projectId} value={assigneeId} onChange={setAssigneeId} />
+          <span className="text-sm font-medium">Who it&apos;s for</span>
+          <AssigneesPicker id="task-assignee" projectId={projectId} value={assigneeIds} onChange={setAssigneeIds} />
+          <p className="text-xs text-muted-foreground">Pick as many people as you like. Each is told when it&apos;s given to them, and when its status changes.</p>
         </div>
 
         <div className="grid gap-1.5">

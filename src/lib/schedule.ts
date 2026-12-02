@@ -8,7 +8,7 @@ export type Priority = Database["public"]["Enums"]["task_priority"];
 export type TaskStatus = Database["public"]["Enums"]["task_status"];
 
 export const TASK_COLUMNS =
-  "id, project_id, title, description, scheduled_date, due_time, priority, status, completed_at, position, assignee_id, created_by, created_at" as const;
+  "id, project_id, title, description, scheduled_date, due_time, priority, status, completed_at, position, assignee_id, assignee_ids, created_by, created_at" as const;
 export type Task = Pick<
   Tables["tasks"]["Row"],
   | "id"
@@ -22,6 +22,7 @@ export type Task = Pick<
   | "completed_at"
   | "position"
   | "assignee_id"
+  | "assignee_ids"
   | "created_by"
   | "created_at"
 >;
@@ -198,7 +199,7 @@ export function filterTasks(
     if (filter === "today" && t.scheduled_date !== today) return false;
     if (filter === "week" && !(t.scheduled_date && t.scheduled_date >= today && t.scheduled_date <= weekEnd)) return false;
     if (filter === "overdue" && !isOverdue(t, today)) return false;
-    if (who === "none" ? t.assignee_id !== null : who && t.assignee_id !== who) return false;
+    if (who === "none" ? t.assignee_ids.length > 0 : who && !t.assignee_ids.includes(who)) return false;
     if (words.length) {
       const text = `${t.title} ${t.description ?? ""}`.toLowerCase();
       if (!words.every((w) => text.includes(w))) return false;
@@ -243,4 +244,16 @@ export function dueLabel(t: Task, today: Day, timezone: string): { text: string;
   if (t.scheduled_date < today) return { text: `Overdue · ${dayShort(t.scheduled_date)}`, tone: "overdue" };
   if (t.scheduled_date === today) return { text: "Due today", tone: "today" };
   return { text: `Due ${dayLabel(t.scheduled_date, today)}`, tone: "muted" };
+}
+
+/**
+ * Who a to-do is for, in words: "you", "Sam", "you and Sam", "you, Sam and Priya",
+ * "Sam, Priya and 2 others". You come first. Empty when it's for nobody in particular.
+ */
+export function assigneeWords(ids: readonly string[], meId: string, nameOf: (id: string) => string | undefined, max = 3): string {
+  const ordered = [...ids].sort((a, b) => Number(b === meId) - Number(a === meId));
+  const names = ordered.map((id) => (id === meId ? "you" : (nameOf(id) ?? "someone")));
+  if (names.length <= 1) return names[0] ?? "";
+  if (names.length > max) return `${names.slice(0, max - 1).join(", ")} and ${names.length - (max - 1)} others`;
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
