@@ -127,6 +127,12 @@ what they can see. It costs ProjectHub nothing; each person uses their own Claud
 
 People can see and disconnect connected apps in ProjectHub under **Settings → Connected apps**.
 
+**The CRM in Claude.** Claude can also read and add to the CRM ("what's stale in the pipeline?",
+"log a call with Kay at Kestrel for tomorrow", "move the Kestrel deal to Proposal Sent") for admins
+and for members an admin turns **CRM in Claude** on for (**People** page; it needs **CRM** on
+first). Nothing can be deleted through Claude. Someone who just got it should start a new chat in
+Claude so it picks up the CRM tools. Details: docs/CRM.md.
+
 ---
 
 ## Who can do what
@@ -139,6 +145,8 @@ People can see and disconnect connected apps in ProjectHub under **Settings → 
 | Hide their own notes from everyone else (eye button by "My notes") | ✓ | ✓ (admins can't see hidden notes either) |
 | Create projects | ✓ | If switched on in **People** |
 | Use the meeting recorder | ✓ | If switched on in **People** |
+| Use the CRM | ✓ | If **CRM** is switched on in **People** |
+| Use the CRM through Claude | ✓ | If **CRM** and **CRM in Claude** are switched on in **People** |
 | Edit / archive / delete a project | ✓ | Only projects they created, while they're on them |
 | Add or remove people on a project | ✓ | Only on projects they created (not themselves) |
 | People page, invites, switches | ✓ | ✗ |

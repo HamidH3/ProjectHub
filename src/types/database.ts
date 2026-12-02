@@ -2084,6 +2084,7 @@ export type Database = {
           avatar_path: string | null
           can_create_projects: boolean
           can_use_crm: boolean
+          can_use_crm_connector: boolean
           can_use_meeting_bot: boolean
           created_at: string
           full_name: string | null
@@ -2099,6 +2100,7 @@ export type Database = {
           avatar_path?: string | null
           can_create_projects?: boolean
           can_use_crm?: boolean
+          can_use_crm_connector?: boolean
           can_use_meeting_bot?: boolean
           created_at?: string
           full_name?: string | null
@@ -2113,6 +2115,7 @@ export type Database = {
           avatar_path?: string | null
           can_create_projects?: boolean
           can_use_crm?: boolean
+          can_use_crm_connector?: boolean
           can_use_meeting_bot?: boolean
           created_at?: string
           full_name?: string | null

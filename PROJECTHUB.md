@@ -9,7 +9,7 @@
 
 The owner's own accounts, addresses and project refs are kept in `OWNER-NOTES.md` (owner only;
 left out of copies handed to anyone else). **Setting it up from scratch? Start with README.md.**
-Last updated: 1 December 2026 (CRM engagement types match Wedge Fit; message menu position).
+Last updated: 2 December 2026 (the CRM in the Claude connector, per-member "CRM in Claude").
 
 ---
 
@@ -189,7 +189,7 @@ projecthub/
 ├─ vitest.config.mts, tests/unit/*.test.ts   ← automated tests
 ├─ .github/workflows/checks.yml ← GitHub runs the checks on every push
 ├─ supabase/
-│  ├─ migrations/               ← the 27 database changes, applied in order
+│  ├─ migrations/               ← the 28 database changes, applied in order
 │  └─ tests/security-check.sql  ← paste into Supabase SQL Editor to test the rules
 └─ src/
    ├─ proxy.ts                  ← runs before every page: refreshes the login, sends logged-out people to /login
@@ -282,7 +282,7 @@ $b = New-Object byte[] 48; [System.Security.Cryptography.RandomNumberGenerator]:
 | Task | Command |
 |---|---|
 | Run locally (uses **dev** database) | `npm run dev` → http://localhost:3000 |
-| All automated checks | `npm run check` (types + lint + 233 tests) |
+| All automated checks | `npm run check` (types + lint + 241 tests) |
 | Tests only / re-run on save | `npm test` / `npm run test:watch` |
 | Apply database changes to the **linked** project | `npx supabase db push --remote` (**always `--remote`**) |
 | See which migrations are applied | `npx supabase migration list --remote` |
@@ -331,7 +331,8 @@ one version); Vitest needing `@types/node@22`.
   No passwords are hardcoded anywhere.
 - **Roles**: `admin` (sees everything, manages people and projects) and `member` (only projects
   they're added to). **Per-member switches** (People page, admins only, enforced by the database):
-  *Create projects* lets a member make new projects; they're added to each one they make and can
+  *CRM* lets a member use the CRM; *CRM in Claude* (needs CRM) also lets their Claude connector use
+  it (migration 28). *Create projects* lets a member make new projects; they're added to each one they make and can
   edit, archive and delete it, and add or remove other people on it, while they're on it (not
   invites, and not taking themselves off; migration 19). Switching it off only stops new
   projects: they stay on the ones they made until an admin takes them off, and then lose those
@@ -361,7 +362,8 @@ one version); Vitest needing `@types/node@22`.
 - **Claude connector** (`/mcp`): every request needs a valid access token from Supabase's OAuth
   server; tools run through a Supabase client carrying **that person's** token, so RLS applies exactly
   as on the website (never the secret key). People must be fully signed in (with 2FA) to press
-  Allow. No delete tools. 300 tool calls per person per 10 minutes. Disconnect in Settings.
+  Allow. No delete tools. CRM tools are only listed for admins and people with CRM + CRM in Claude,
+  and the database refuses connector tokens CRM data otherwise (`private.crm_user()`). 300 tool calls per person per 10 minutes. Disconnect in Settings.
 - **Outlook calendar**: each person's sign-in token or calendar link is encrypted (AES-256-GCM, key
   derived from `SUPABASE_SECRET_KEY`) and that column can't be read through the API by anyone; their
   copied meetings are visible only to them. Sign-in uses OAuth with PKCE and a state cookie tied to
@@ -392,7 +394,7 @@ one version); Vitest needing `@types/node@22`.
 
 ## 9. Database
 
-27 migrations in `supabase/migrations/`, applied in order:
+28 migrations in `supabase/migrations/`, applied in order:
 
 1. `20261111220000_schema.sql`: tables, enums, triggers (new user → profile; role and projects from the invitation)
 2. `20261111220100_security.sql`: RLS on everything, 2FA rule, logged-out lockout, rate-limit function
@@ -463,6 +465,10 @@ one version); Vitest needing `@types/node@22`.
 27. `20261205120000_engagement_matches_wedge_fit.sql`: a delivery's engagement type
     (`crm_engagement`) now has the Wedge Fit options; existing deliveries converted, with the old
     value added to their notes (triggers paused, so nothing looks updated or notifies anyone)
+28. `20261206120000_crm_in_claude.sql`: `profiles.can_use_crm_connector` ("CRM in Claude", admins
+    only); `private.via_connector()` (the token carries a `client_id`); `private.crm_user()` refuses
+    connector requests unless the person is an admin or has CRM + CRM in Claude; turning CRM off
+    turns CRM in Claude off
 
 **Tables**: `profiles`, `projects`, `project_members`, `notes`, `tasks`, `meetings`, `files`,
 `folders`, `invitations`, `activity_logs`, `project_views`, `app_settings`, `rate_limits`,
@@ -632,8 +638,8 @@ All built 6–13 November 2026 with Claude, step by step:
 19. Company CRM: accounts, contacts, pipeline board, activities, delivery, issues, reports,
     Excel tracker import, project/Messages/notification/Outlook links
 
-Now: 27 database changes, 233 automated tests, the database security check, and browser runs
-against the practice database: connector (38 steps), meeting recorder (56 + 4 retry), notes after
+Now: 28 database changes, 241 automated tests, the database security check, and browser runs
+against the practice database: connector (38 steps), the CRM through the connector and its switch (64), meeting recorder (56 + 4 retry), notes after
 switching tabs (23), permissions (29), project creators (16), live notes/download/expand (29),
 pictures/layout/right-click/double-click/hiding (40), Outlook calendar (46, against stand-ins for
 Microsoft; real Microsoft sign-in still needs trying on the live site), Tasks board (36),
@@ -652,6 +658,7 @@ signs in to ProjectHub and presses **Allow**. Claude can then use these tools as
 
 | Reads | Writes (nothing is ever deleted) |
 |---|---|
+| CRM (admins, and members with **CRM in Claude**): `crm_overview`, `crm_find`, `crm_get_account`, `crm_get_deal`, `crm_list_deals`, `crm_list_activities`, `crm_list_issues`, `crm_list_deliveries` | CRM: `crm_add_account`, `crm_add_contact`, `crm_add_deal`, `crm_update_deal`, `crm_add_activity`, `crm_update_activity`, `crm_add_issue`, `crm_update_issue`, `crm_add_delivery`, `crm_update_delivery` |
 | `about_me`, `list_projects`, `list_todos` (overdue / today / this week / for me…), `list_meetings`, `list_notes`, `read_note`, `search` | `add_todo`, `update_todo` (tick off, reopen, move to In progress / Blocked / Done, change due day, assign), `add_meeting`, `add_note` (in your own section, or with `ai: true` in the shared AI notes), `add_to_note` (your own notes and AI notes) |
 
 Dates like "tomorrow", "Friday" and "2pm" are understood in the person's time zone. Each person
@@ -676,7 +683,7 @@ be the app's address, because the path is added to it. No database change and no
 Vercel (it uses `SITE_URL` and the two public Supabase values).
 
 **Code.** `src/app/mcp/route.ts` (HTTP), `src/lib/mcp/protocol.ts` (JSON-RPC, no extra package),
-`tools.ts` (the tools), `auth.ts` (token check), `metadata.ts` + `src/app/.well-known/*`
+`tools.ts` (the tools), `crm-tools.ts` + `crm-words.ts` (the CRM tools; listed only when `me.crm`), `auth.ts` (token check), `metadata.ts` + `src/app/.well-known/*`
 (discovery), `words.ts` (dates, times, names, text → note), `(auth)/oauth/consent/page.tsx`,
 `components/settings/connected-apps.tsx`. Claude registers itself as a new app each time it
 connects, so pressing **Allow** removes older connections with the same app name, Settings shows

@@ -69,6 +69,13 @@ export async function ConnectedApps() {
         <p className="mt-2 text-xs text-muted-foreground">
           You&apos;ll sign in to ProjectHub and press Allow. Claude then works as you, seeing only what you can see.
         </p>
+        {user.canUseCrm && (
+          <p className="mt-2 text-xs text-muted-foreground" data-testid="crm-in-claude">
+            {user.canUseCrmInClaude
+              ? "CRM: Claude can also read and add to the CRM for you (it can't delete anything). If you just got this, start a new chat in Claude so it sees the CRM tools."
+              : "CRM: not available in Claude for you. An admin can turn on “CRM in Claude” for you on the People page."}
+          </p>
+        )}
       </div>
     </div>
   );

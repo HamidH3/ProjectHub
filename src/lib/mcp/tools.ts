@@ -32,7 +32,8 @@ import { parseDrawing } from "@/lib/drawing";
 import { clip, docText, parseDay, parseTime, pickByName, textToDoc } from "@/lib/mcp/words";
 import type { ToolDefinition, ToolResult } from "@/lib/mcp/protocol";
 
-export type Me = { id: string; name: string; username: string | null; role: string; timezone: string };
+/** crm: this person may use the CRM through Claude (an admin, or "CRM" plus "CRM in Claude"). */
+export type Me = { id: string; name: string; username: string | null; role: string; timezone: string; crm?: boolean };
 export type ToolContext = { supabase: SupabaseClient<Database>; me: Me; today: Day };
 
 const MAX_NOTE_TEXT = 1_000_000;
@@ -348,9 +349,9 @@ export async function callTool(name: string, args: Args, ctx: ToolContext): Prom
 
   switch (name) {
     case "about_me": {
-      const data = { name: me.name, username: me.username, role: me.role, timezone: me.timezone, today, today_long: dayLong(today) };
+      const data = { name: me.name, username: me.username, role: me.role, timezone: me.timezone, today, today_long: dayLong(today), crm: !!me.crm };
       return {
-        text: `You're ${me.name}${me.username ? ` (@${me.username})` : ""}, ${me.role === "admin" ? "an admin" : "a member"}. Today is ${dayLong(today)} (${today}), time zone ${me.timezone}.`,
+        text: `You're ${me.name}${me.username ? ` (@${me.username})` : ""}, ${me.role === "admin" ? "an admin" : "a member"}. Today is ${dayLong(today)} (${today}), time zone ${me.timezone}. ${me.crm ? "You can use the CRM through Claude (crm_* tools)." : "The CRM isn't available to you through Claude (an admin can turn on \"CRM in Claude\" for you)."}`,
         data,
       };
     }

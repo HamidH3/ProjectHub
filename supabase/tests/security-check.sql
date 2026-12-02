@@ -626,6 +626,41 @@ select rls_check.ok((select count(*) from public.notifications where crm_id = '0
 select rls_check.ok(public.crm_remind_me() >= 1, 'reminders are made for activities due today');
 select rls_check.ok(public.crm_remind_me() = 0, '…only once');
 select rls_check.refused($$insert into public.notifications (user_id, kind, title) values ('0e0e0000-0000-4000-8000-00000000ca01', 'crm_due', 'fake')$$, 'nobody can write CRM notifications themselves');
+-- CRM through the Claude connector (migration 28). Alice gets CRM access. A connector token
+-- (it carries the app's client_id) only reaches the CRM once an admin turns on "CRM in Claude".
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+update public.profiles set can_use_crm = true where id = '0e0e0000-0000-4000-8000-00000000a11c';
+set local role authenticated;
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000a11c', 'aal1');
+select rls_check.ok(exists (select 1 from public.crm_accounts where id = '0e0e0000-0000-4000-8000-0000000c0a01'), 'on the website, CRM access is enough');
+select rls_check.refused($$update public.profiles set can_use_crm_connector = true where id = '0e0e0000-0000-4000-8000-00000000a11c'$$, 'members cannot turn on CRM in Claude for themselves');
+select set_config('request.jwt.claims', json_build_object('sub', '0e0e0000-0000-4000-8000-00000000a11c', 'role', 'authenticated', 'aal', 'aal1', 'client_id', 'rlscheck-claude')::text, true), set_config('request.jwt.claim.sub', '0e0e0000-0000-4000-8000-00000000a11c', true);
+select rls_check.ok(not exists (select 1 from public.crm_accounts), 'through Claude, without CRM in Claude: no accounts');
+select rls_check.ok(not exists (select 1 from public.crm_opportunities) and not exists (select 1 from public.crm_contacts) and not exists (select 1 from public.crm_issues), '…no deals, contacts or issues');
+select rls_check.ok(public.crm_dashboard() is null and public.crm_report(null, null, null, null) is null, '…no dashboard or reports');
+select rls_check.refused($$insert into public.crm_activities (title, account_id) values ('rlscheck via claude', '0e0e0000-0000-4000-8000-0000000c0a01')$$, '…and it cannot add anything');
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+update public.profiles set can_use_crm_connector = true where id = '0e0e0000-0000-4000-8000-00000000a11c'; -- an admin turns it on
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', '0e0e0000-0000-4000-8000-00000000a11c', 'role', 'authenticated', 'aal', 'aal1', 'client_id', 'rlscheck-claude')::text, true), set_config('request.jwt.claim.sub', '0e0e0000-0000-4000-8000-00000000a11c', true);
+select rls_check.ok(exists (select 1 from public.crm_accounts where id = '0e0e0000-0000-4000-8000-0000000c0a01'), 'with CRM in Claude on, Claude can read the CRM');
+insert into public.crm_activities (id, title, account_id, assigned_to) values ('0e0e0000-0000-4000-8000-0000000c0f02', 'rlscheck from claude', '0e0e0000-0000-4000-8000-0000000c0a01', '0e0e0000-0000-4000-8000-00000000a11c');
+select rls_check.ok((select created_by from public.crm_activities where id = '0e0e0000-0000-4000-8000-0000000c0f02') = '0e0e0000-0000-4000-8000-00000000a11c', '…and add to it, recorded as her');
+select rls_check.ok(exists (select 1 from public.crm_history where entity_id = '0e0e0000-0000-4000-8000-0000000c0f02' and actor_id = '0e0e0000-0000-4000-8000-00000000a11c'), '…in the history too');
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+update public.profiles set can_use_crm = false where id = '0e0e0000-0000-4000-8000-00000000a11c'; -- CRM access taken away
+select rls_check.ok(not (select can_use_crm_connector from public.profiles where id = '0e0e0000-0000-4000-8000-00000000a11c'), 'taking CRM access away also turns off CRM in Claude');
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', '0e0e0000-0000-4000-8000-00000000a11c', 'role', 'authenticated', 'aal', 'aal1', 'client_id', 'rlscheck-claude')::text, true), set_config('request.jwt.claim.sub', '0e0e0000-0000-4000-8000-00000000a11c', true);
+select rls_check.ok(not exists (select 1 from public.crm_accounts), '…so Claude loses the CRM too');
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+delete from public.crm_activities where id = '0e0e0000-0000-4000-8000-0000000c0f02';
+set local role authenticated;
+select rls_check.act_as('0e0e0000-0000-4000-8000-00000000da7e', 'aal2');
 delete from public.crm_activities where id = '0e0e0000-0000-4000-8000-0000000c0f01';
 delete from public.crm_issues where id = '0e0e0000-0000-4000-8000-0000000c0e01';
 delete from public.crm_deliveries where id = '0e0e0000-0000-4000-8000-0000000c0d01';

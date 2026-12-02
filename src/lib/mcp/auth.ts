@@ -55,7 +55,7 @@ export async function identifyCaller(token: string): Promise<ToolContext | Calle
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, username, full_name, role, timezone, must_change_password")
+    .select("id, username, full_name, role, timezone, must_change_password, can_use_crm, can_use_crm_connector")
     .eq("id", claims.sub)
     .maybeSingle();
 
@@ -86,6 +86,8 @@ export async function identifyCaller(token: string): Promise<ToolContext | Calle
     username: profile.username,
     role: profile.role,
     timezone: profile.timezone,
+    // Shown the CRM tools only if allowed; the database checks the same thing on every request.
+    crm: profile.role === "admin" || (profile.can_use_crm && profile.can_use_crm_connector),
   };
   return { supabase, me, today: todayIn(profile.timezone) };
 }

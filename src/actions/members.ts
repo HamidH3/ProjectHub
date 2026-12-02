@@ -10,6 +10,7 @@ import { getCurrentUser, type CurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logActivity } from "@/lib/audit";
+import type { Database } from "@/types/database";
 import { rateLimit, UNAVAILABLE_MESSAGE } from "@/lib/rate-limit";
 import { getSiteUrl } from "@/lib/request";
 import { inviteEmail, resetEmail, sendEmail, type SendResult } from "@/lib/email";
@@ -284,6 +285,7 @@ const PERMISSIONS = {
   createProjects: { column: "can_create_projects", label: "create projects" },
   meetingBot: { column: "can_use_meeting_bot", label: "use the meeting recorder" },
   crm: { column: "can_use_crm", label: "use the CRM" },
+  crmClaude: { column: "can_use_crm_connector", label: "use the CRM through Claude" },
 } as const;
 export type Permission = keyof typeof PERMISSIONS;
 
@@ -295,13 +297,18 @@ export async function setPermission(userId: string, permission: string, on: bool
   }
   const { column, label } = PERMISSIONS[permission as Permission];
   const supabase = await createClient();
+  const change: Database["public"]["Tables"]["profiles"]["Update"] = { [column]: on };
   const { data, error } = await supabase
     .from("profiles")
-    .update(column === "can_create_projects" ? { can_create_projects: on } : column === "can_use_crm" ? { can_use_crm: on } : { can_use_meeting_bot: on })
+    .update(change)
     .eq("id", userId)
     .eq("role", "member") // admins can always do everything
-    .select("id");
+    .select("id, can_use_crm_connector");
   if (error || !data?.length) return { ok: false, error: "Couldn't change that. Try again." };
+  // The database keeps "CRM in Claude" off for anyone without CRM access.
+  if (column === "can_use_crm_connector" && on && !data[0].can_use_crm_connector) {
+    return { ok: false, error: "Turn on CRM for them first: CRM in Claude needs CRM access." };
+  }
   await logActivity({
     actorId: user.id,
     action: on ? "user.permission_granted" : "user.permission_removed",

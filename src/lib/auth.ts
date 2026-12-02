@@ -17,6 +17,8 @@ export type CurrentUser = {
   canCreateProjects: boolean;
   canUseMeetingBot: boolean;
   canUseCrm: boolean;
+  /** May use the CRM through the Claude connector (admins, or CRM + "CRM in Claude"). */
+  canUseCrmInClaude: boolean;
 };
 
 // cache() means repeated calls during one page load only check once.
@@ -37,7 +39,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
     // The database only returns your own row here.
     supabase
       .from("profiles")
-      .select("id, username, full_name, role, timezone, must_change_password, can_create_projects, can_use_meeting_bot, can_use_crm")
+      .select("id, username, full_name, role, timezone, must_change_password, can_create_projects, can_use_meeting_bot, can_use_crm, can_use_crm_connector")
       .eq("id", claims.sub)
       .maybeSingle(),
     codeEntered ? null : supabase.from("app_settings").select("require_mfa_for_all").maybeSingle(),
@@ -75,5 +77,6 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
     canCreateProjects: profile.role === "admin" || profile.can_create_projects,
     canUseMeetingBot: profile.role === "admin" || profile.can_use_meeting_bot,
     canUseCrm: profile.role === "admin" || profile.can_use_crm,
+    canUseCrmInClaude: profile.role === "admin" || (profile.can_use_crm && profile.can_use_crm_connector),
   };
 });

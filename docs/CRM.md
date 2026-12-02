@@ -91,6 +91,30 @@ for a while, the reminders arrive the next time they do.
   calendar you connected in Settings) whose title mentions the company. It doesn't see anyone else's
   calendar.
 
+## Claude (the ProjectHub connector)
+
+People who use ProjectHub from Claude (Settings → Connected apps) can also use the CRM there, if
+they're an admin or an admin has turned on **CRM in Claude** for them (**People** page; it needs
+**CRM** on first, and turning CRM off turns it off too). Members have it off until an admin turns it
+on. The database enforces it, so without the switch Claude can't read a single CRM record, even
+though they can use the CRM on the website.
+
+What Claude can do, always as that person (the timeline shows their name, and notifications go
+out as usual):
+
+| Read | Add and change (nothing can be deleted) |
+|---|---|
+| `crm_overview` (pipeline by stage, what needs attention), `crm_find` (companies, contacts, deals), `crm_get_account`, `crm_get_deal`, `crm_list_deals` (stage, owner, company, wedge fit, stale), `crm_list_activities`, `crm_list_issues`, `crm_list_deliveries` | `crm_add_account` (stops at a likely duplicate), `crm_add_contact`, `crm_add_deal` (value written naturally: "£2,500 + £250/month"), `crm_update_deal` (stage, value, owner, next action, dates, add a note; Closed Lost needs a reason), `crm_add_activity` / `crm_update_activity`, `crm_add_issue` / `crm_update_issue`, `crm_add_delivery` (won deals only) / `crm_update_delivery` |
+
+Things to ask: "What's stale in the pipeline?", "Log a call with Kay at Kestrel Dental for tomorrow
+at 10", "Move the Kestrel managed IT deal to Proposal Sent and note that she wants it before
+Christmas", "Which High issues are still open?". Claude is told to check before closing a deal.
+Notes are always added to, never replaced. After getting the switch, start a new chat in Claude so it
+sees the CRM tools.
+
+The CRM holds customers' personal data: anything Claude reads is sent to the person's own Claude
+account. Only turn this on for people whose Claude use is approved for company data.
+
 ## Projects
 
 Link an account, deal or delivery to existing projects (or make a new project from it, if you're

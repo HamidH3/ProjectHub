@@ -4,61 +4,66 @@
 // working in their projects. Admins can always do everything, so they get a
 // note instead of switches.
 import { useOptimistic, useTransition } from "react";
-import { Bot, BriefcaseBusiness, FolderPlus } from "lucide-react";
+import { Bot, BriefcaseBusiness, FolderPlus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { setPermission } from "@/actions/members";
 import type { Person } from "@/lib/people";
 
-type Key = "createProjects" | "meetingBot" | "crm";
+type Key = "createProjects" | "meetingBot" | "crm" | "crmClaude";
 
-const SWITCHES: { key: Key; label: string; hint: string; icon: typeof Bot; field: "canCreateProjects" | "canUseMeetingBot" | "canUseCrm" }[] = [
+const SWITCHES: { key: Key; label: string; hint: string; icon: typeof Bot }[] = [
   {
     key: "createProjects",
     label: "Create projects",
     hint: "They can start new projects and are added to them. Switching this off keeps them on the ones they made.",
     icon: FolderPlus,
-    field: "canCreateProjects",
   },
   {
     key: "meetingBot",
     label: "Meeting recorder",
     hint: "They see the Meeting recorder and can send the notetaker bot to their meetings (Recall.ai bills per hour).",
     icon: Bot,
-    field: "canUseMeetingBot",
   },
   {
     key: "crm",
     label: "CRM",
     hint: "They can see and work in the CRM: customers, contacts, deals, delivery and issues (company-wide, not tied to their projects).",
     icon: BriefcaseBusiness,
-    field: "canUseCrm",
+  },
+  {
+    key: "crmClaude",
+    label: "CRM in Claude",
+    hint: "Claude (through their ProjectHub connector) can read and add to the CRM for them. Needs CRM on. Claude can't delete anything.",
+    icon: Sparkles,
   },
 ];
 
 export function PermissionSwitches({ person }: { person: Person }) {
   const [pending, startTransition] = useTransition();
   const [state, setState] = useOptimistic(
-    { createProjects: person.canCreateProjects, meetingBot: person.canUseMeetingBot, crm: person.canUseCrm },
-    (current, change: { key: Key; on: boolean }) => ({ ...current, [change.key]: change.on }),
+    { createProjects: person.canCreateProjects, meetingBot: person.canUseMeetingBot, crm: person.canUseCrm, crmClaude: person.canUseCrm && person.canUseCrmConnector },
+    // Switching CRM off also switches CRM in Claude off (the database does the same).
+    (current, change: { key: Key; on: boolean }) => ({ ...current, [change.key]: change.on, ...(change.key === "crm" && !change.on ? { crmClaude: false } : {}) }),
   );
 
   if (person.role === "admin") {
-    return <p className="text-xs text-muted-foreground">Administrators can create projects, use the meeting recorder and use the CRM.</p>;
+    return <p className="text-xs text-muted-foreground">Administrators can create projects, use the meeting recorder and use the CRM, including through Claude.</p>;
   }
 
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-2" role="group" aria-label={`What ${person.name} can do`}>
       {SWITCHES.map(({ key, label, hint, icon: Icon }) => {
         const on = state[key];
+        const needsCrm = key === "crmClaude" && !state.crm;
         return (
-          <label key={key} className="inline-flex cursor-pointer items-center gap-2 text-xs" title={hint}>
+          <label key={key} className={cn("inline-flex items-center gap-2 text-xs", needsCrm ? "cursor-not-allowed" : "cursor-pointer")} title={needsCrm ? "Turn on CRM first." : hint}>
             <button
               type="button"
               role="switch"
               aria-checked={on}
               aria-label={`${label} for ${person.name}`}
-              disabled={pending}
+              disabled={pending || needsCrm}
               onClick={() =>
                 startTransition(async () => {
                   setState({ key, on: !on });

@@ -35,7 +35,12 @@ const INSTRUCTIONS =
   "the projects they can open. Use list_projects to find projects, list_todos / add_todo / update_todo " +
   "for to-dos, list_meetings / add_meeting for the calendar, and search, list_notes, read_note, add_note " +
   "and add_to_note for notes. Dates are in the user's time zone (about_me gives today's date). " +
-  "You can only change notes the user wrote. Confirm with the user before changing several things at once.";
+  "You can only change notes the user wrote. Confirm with the user before changing several things at once. " +
+  "If crm_* tools are listed, the user can also use the company CRM: crm_overview for the pipeline, crm_find to " +
+  "find companies, contacts and deals (and their ids), crm_get_account / crm_get_deal to read one, crm_list_* " +
+  "to list, and crm_add_* / crm_update_* to add and change records. Nothing in the CRM can be deleted from here. " +
+  "The CRM holds customers' personal data: only share it with the user, and check with them before moving a deal " +
+  "to Closed Won or Closed Lost.";
 
 function error(id: RpcRequest["id"], code: number, message: string): RpcResponse {
   return { jsonrpc: "2.0", id: id ?? null, error: { code, message } };

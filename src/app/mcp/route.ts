@@ -7,6 +7,7 @@
 import { handleRpc, isRpcMessage, type RpcRequest, type RpcResponse } from "@/lib/mcp/protocol";
 import { bearerToken, identifyCaller, protectedResourceMetadataUrl } from "@/lib/mcp/auth";
 import { TOOLS, callTool, type ToolContext } from "@/lib/mcp/tools";
+import { CRM_TOOLS, CRM_TOOL_NAMES, callCrmTool } from "@/lib/mcp/crm-tools";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +48,9 @@ export async function POST(request: Request) {
     return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Not valid JSON." } }, { status: 400 });
   }
 
+  // CRM tools only for people allowed to use the CRM through Claude.
+  const tools = ctx?.me.crm ? [...TOOLS, ...CRM_TOOLS] : TOOLS;
+
   const messages: unknown[] = Array.isArray(body) ? body.slice(0, 20) : [body];
   const replies: RpcResponse[] = [];
   for (const m of messages) {
@@ -54,13 +58,13 @@ export async function POST(request: Request) {
       replies.push({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Not a JSON-RPC 2.0 message." } });
       continue;
     }
-    const reply = await handleRpc(m as RpcRequest, TOOLS, async (name, args) => {
+    const reply = await handleRpc(m as RpcRequest, tools, async (name, args) => {
       if (!ctx) return { text: problem ?? "Sign in to ProjectHub again.", isError: true };
       // Up to 300 tool calls per person every 10 minutes.
       if ((await rateLimit(`mcp:${ctx.me.id}`, 300, 600)) === "limited") {
         return { text: "Too many requests to ProjectHub in a short time. Wait a few minutes and try again.", isError: true };
       }
-      return callTool(name, args, ctx);
+      return CRM_TOOL_NAMES.has(name) ? callCrmTool(name, args, ctx) : callTool(name, args, ctx);
     });
     if (reply) replies.push(reply);
   }

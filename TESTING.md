@@ -18,7 +18,7 @@ This runs, in order:
 | ------------------- | --------------------------------------------------------------------- |
 | `npm run typecheck` | The code fits together (types)                                        |
 | `npm run lint`      | Common mistakes and React rules                                       |
-| `npm test`          | The app's own logic (233 tests): redirects stay on this site, notes move correctly and are split by writer, day groups and calendar, the Tasks board (columns, filters, due labels), who a to-do can be assigned to, file names and allowed types, invite codes, emails can't be tampered with and don't name the admin, form rules, search links, drawing (saved drawings are checked, things stay on the page, select/move/resize/copy), the Claude connector, the meeting recorder (links, statuses, transcripts, summaries, webhook signatures), downloading notes as Markdown and Word, the note page layout (text size, picture sizes, double-click indents), Outlook calendars (Microsoft and ICS events, repeating meetings, time zones, which links are accepted), the Messages encryption (only the right person can open a chat key, messages can't be moved or altered, wrong passphrases are refused, files and reactions, security codes) message/notification helpers (links and @mentions, where a notification goes) and the CRM (stale rules, reading deal values, importing the tracker: examples left out, bad rows refused, duplicates merged, people matched; CRM notification links) |
+| `npm test`          | The app's own logic (241 tests): redirects stay on this site, notes move correctly and are split by writer, day groups and calendar, the Tasks board (columns, filters, due labels), who a to-do can be assigned to, file names and allowed types, invite codes, emails can't be tampered with and don't name the admin, form rules, search links, drawing (saved drawings are checked, things stay on the page, select/move/resize/copy), the Claude connector (including how it reads CRM stages and options), the meeting recorder (links, statuses, transcripts, summaries, webhook signatures), downloading notes as Markdown and Word, the note page layout (text size, picture sizes, double-click indents), Outlook calendars (Microsoft and ICS events, repeating meetings, time zones, which links are accepted), the Messages encryption (only the right person can open a chat key, messages can't be moved or altered, wrong passphrases are refused, files and reactions, security codes) message/notification helpers (links and @mentions, where a notification goes) and the CRM (stale rules, reading deal values, importing the tracker: examples left out, bad rows refused, duplicates merged, people matched; CRM notification links) |
 
 All green means it passed. A red ✗ shows the test name and what was expected.
 `npm run test:watch` re-runs the tests every time you save a file.
@@ -201,6 +201,9 @@ member invited to **one** project.
 - [ ] Ask it to add a to-do for tomorrow: it appears in the app with "Added by" you
 - [ ] As the test member, Claude can't see projects they're not on, or change your notes
 - [ ] Settings → Connected apps → Disconnect: Claude has to sign in again
+- [ ] People → a member with CRM on: **CRM in Claude** is off; their Claude gets no CRM tools (ask "what's in the CRM pipeline?": it can't)
+- [ ] Turn **CRM in Claude** on for them; in a new Claude chat ask for the pipeline overview, then "add a call with <contact> tomorrow": it appears in the CRM's Activities with their name
+- [ ] Turn their **CRM** off: **CRM in Claude** goes off too, and Claude loses the CRM again
 
 **Meeting recorder and AI notes**
 - [ ] Sidebar → Meeting recorder: no yellow "isn't set up yet" box (all four settings are in Vercel)
