@@ -205,8 +205,8 @@ export function NoteEditor({
       .from("notes")
       .update({
         title: titleRef.current.trim().slice(0, 200) || "Untitled",
-        content: content as Json,
-        drawing: drawingRef.current as unknown as Json,
+        content: content as unknown as NonNullable<Json>,
+        drawing: drawingRef.current as unknown as NonNullable<Json>,
         content_text: text.slice(0, MAX_TEXT_CHARS),
       })
       .eq("id", note.id);

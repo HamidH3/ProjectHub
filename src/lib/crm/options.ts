@@ -13,7 +13,16 @@ export const CLOSE_REASONS = ["Price", "Timing", "Competitor", "No Budget", "No 
 export const PERIODS = ["month", "quarter", "year"] as const;
 export const ACTIVITY_TYPES = ["Call", "Meeting", "Email", "Follow-up", "Task", "Internal discussion", "Other"] as const;
 export const ACTIVITY_STATUSES = ["Pending", "Completed", "Cancelled"] as const;
-export const ENGAGEMENT_TYPES = ["Assess", "Managed IT / Protect / D&R Retainer", "Recover & Evolve", "Hardware-Attached Lane A", "Hardware-Attached Lane B"] as const;
+/** A delivery's engagement type uses the same options as a deal's Wedge Fit (migration 27). */
+export const ENGAGEMENT_TYPES = WEDGE_FITS;
+/** The tracker's older engagement names, and what each became (same as migration 27). */
+export const OLD_ENGAGEMENT_TYPES: Record<string, (typeof WEDGE_FITS)[number]> = {
+  Assess: "Core - Assess/Managed IT",
+  "Managed IT / Protect / D&R Retainer": "Core - Assess/Managed IT",
+  "Recover & Evolve": "Core - Assess/Managed IT",
+  "Hardware-Attached Lane A": "Hardware-Bundled",
+  "Hardware-Attached Lane B": "Hardware-Bundled",
+};
 export const DELIVERY_STAGES = ["Onboarding", "Execution", "Review", "Complete", "Steady-State (Retainer)"] as const;
 export const DISTRIBUTORS = ["Comstor", "Exclusive Networks", "N/A"] as const;
 export const YES_NO = ["Y", "N", "N/A"] as const;
@@ -54,7 +63,8 @@ export const STAGE_NUMBER: Record<Stage, string> = {
 };
 
 export const isClosed = (stage: string) => stage === "Closed Won" || stage === "Closed Lost";
-export const isHardware = (engagement: string | null | undefined) => !!engagement && engagement.startsWith("Hardware-Attached");
+/** Hardware details (distributor, order, installer, warranty) apply to Hardware-Bundled engagements. */
+export const isHardware = (engagement: string | null | undefined) => engagement === "Hardware-Bundled";
 
 /** The tracker's warning thresholds. */
 export const STALE_DEAL_DAYS = 14;

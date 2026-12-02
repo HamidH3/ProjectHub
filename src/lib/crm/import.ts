@@ -8,6 +8,7 @@ import {
   DELIVERY_STAGES,
   DISTRIBUTORS,
   ENGAGEMENT_TYPES,
+  OLD_ENGAGEMENT_TYPES,
   ISSUE_SOURCES,
   ISSUE_STATUSES,
   QUALIFICATIONS,
@@ -323,6 +324,15 @@ export function analyseWorkbook(sheets: SheetData[]): Analysis {
         if (d.bad) warnings.push(`${label} "${text(v)}" isn't a date, so it's left blank`);
         return d.value;
       };
+      // Engagement types are the Wedge Fit options; the tracker's older names are converted.
+      const engagement = (v: unknown) => {
+        const old = OLD_ENGAGEMENT_TYPES[text(v) ?? ""];
+        if (old) {
+          warnings.push(`Engagement Type "${text(v)}" is an older option, so it's imported as "${old}"`);
+          return old;
+        }
+        return pick("Engagement Type", v, ENGAGEMENT_TYPES);
+      };
       const stage = choice(col(row, "Delivery Stage"), DELIVERY_STAGES);
       if (stage.bad) errors.push(`Delivery Stage "${stage.bad}" isn't one of the delivery stages`);
       const owner = text(col(row, "Delivery Owner"));
@@ -332,7 +342,7 @@ export function analyseWorkbook(sheets: SheetData[]): Analysis {
         id: `Delivery:${rowNumber}`,
         accountName: account,
         accountKey: nameKey(account) || account.toLowerCase(),
-        engagement_type: pick("Engagement Type", col(row, "Engagement Type"), ENGAGEMENT_TYPES),
+        engagement_type: engagement(col(row, "Engagement Type")),
         owner,
         handoff_date: date("Handoff Complete Date", col(row, "Handoff Complete Date")),
         kickoff_date: date("Kickoff Call Date", col(row, "Kickoff Call Date")),

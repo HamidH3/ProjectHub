@@ -54,8 +54,9 @@ describe("stale warnings (the tracker's Flag column)", () => {
     expect(isStaleDelivery({ stage: "Complete", updated_at: "2026-01-01T00:00:00Z" }, now)).toBe(false);
   });
   it("knows which engagements have hardware fields", () => {
-    expect(isHardware("Hardware-Attached Lane A")).toBe(true);
-    expect(isHardware("Assess")).toBe(false);
+    expect(isHardware("Hardware-Bundled")).toBe(true);
+    expect(isHardware("Core - Assess/Managed IT")).toBe(false);
+    expect(isHardware("Hardware-Attached Lane A")).toBe(false); // old name, converted on import
   });
 });
 
@@ -123,7 +124,7 @@ const workbook = [
     data: [
       D_HEAD,
       ["Acme Retail Group", "Hardware-Attached Lane A", "Sam", "2026-08-20", "2026-08-22", "Execution", null, "v1", "v1", "Comstor", "2026-08-21", "5 business days", "Sam", "2026-08-29", "N", "2026-08-22", null, "Example row - delete before real use."],
-      ["Contoso Ltd", "Hardware-Attached Lane B", "Sam", "2026-10-17", null, "Onboarding", "2027-10-01", null, null, "Exclusive Networks", null, null, null, null, "Y", "2026-10-20", null, null],
+      ["Contoso Ltd", "Hardware-Bundled", "Sam", "2026-10-17", null, "Onboarding", "2027-10-01", null, null, "Exclusive Networks", null, null, null, null, "Y", "2026-10-20", null, null],
     ],
   },
   {
@@ -171,7 +172,7 @@ describe("importing the tracker", () => {
     expect(plan.counts).toEqual({ accounts: 3, contacts: 2, opportunities: 4, deliveries: 1, issues: 1 });
     const contoso = plan.payload.opportunities.filter((o) => o.account === plan.payload.accounts.find((x) => x.name === "Contoso Ltd")!.key);
     expect(contoso.map((o) => o.title)).toEqual(["Router renewal", "Firewall renewal"]);
-    expect(plan.payload.deliveries[0]).toMatchObject({ opportunity: "Pipeline:3", engagement_type: "Hardware-Attached Lane B", warranty_commissioned: "Y" });
+    expect(plan.payload.deliveries[0]).toMatchObject({ opportunity: "Pipeline:3", engagement_type: "Hardware-Bundled", warranty_commissioned: "Y" });
     expect(plan.payload.opportunities[0]).toMatchObject({ one_off_value: 2500, recurring_value: 250, recurring_period: "month", stage: "Closed Lost", close_reason: "Timing", owner_id: "user-sam" });
     expect(plan.payload.opportunities.find((o) => o.account === nameKey("Fabrikam"))?.owner_id).toBeNull();
     expect(plan.payload.issues[0]).toMatchObject({ account: nameKey("Northwind Ltd"), severity: "High", assigned_to: "user-sam" });
@@ -203,5 +204,23 @@ describe("CRM notifications", async () => {
     expect(notificationSentence({ kind: "crm_assigned", crm_type: "activity", title: "Call back" }, "Sam")).toBe("Sam assigned you an activity: Call back");
     expect(notificationSentence({ kind: "crm_due", crm_type: "activity", title: "Call back" }, null)).toBe("Due soon: Call back");
     expect(notificationSentence({ kind: "crm_due", crm_type: "opportunity", title: "Acme: send quote" }, null)).toBe("Next action due: Acme: send quote");
+  });
+});
+
+describe("engagement types (the Wedge Fit options)", () => {
+  it("are exactly the Wedge Fit options", async () => {
+    const { ENGAGEMENT_TYPES, WEDGE_FITS } = await import("@/lib/crm/options");
+    expect([...ENGAGEMENT_TYPES]).toEqual([...WEDGE_FITS]);
+  });
+  it("convert the tracker's older names on import, with a warning", () => {
+    const old = (type: string) => ["Contoso Ltd", type, "Sam", null, null, "Onboarding", null, null, null, null, null, null, null, null, null, null, null, null];
+    const a = analyseWorkbook([
+      { sheet: "Delivery", data: [D_HEAD, ["Example row"], old("Assess"), old("Hardware-Attached Lane A"), old("Stretch - SOC/Protect"), old("Something else")] },
+    ]);
+    const row = (n: number) => a.rows.find((r) => r.id === `Delivery:${n}`)!;
+    const types = [3, 4, 5, 6].map((n) => buildImport(a, new Set([`Delivery:${n}`]), {}).payload.deliveries[0]?.engagement_type ?? null);
+    expect(types).toEqual(["Core - Assess/Managed IT", "Hardware-Bundled", "Stretch - SOC/Protect", null]);
+    expect(row(3).warnings.join(" ")).toMatch(/older option.*Core - Assess\/Managed IT/);
+    expect(row(6).warnings.join(" ")).toMatch(/isn't one of the tracker's options/);
   });
 });

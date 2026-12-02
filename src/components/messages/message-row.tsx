@@ -4,6 +4,7 @@
 // the text (links and @mentions picked out), attachments, a to-do card,
 // reactions, and the actions menu (reply, react, copy, make a to-do, edit,
 // delete). Hover (or focus) shows quick reactions.
+import { useState } from "react";
 import Link from "next/link";
 import { Copy, CornerUpLeft, KeyRound, ListTodo, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import type { Message } from "@/lib/e2ee/messenger";
@@ -47,6 +48,10 @@ export function MessageRow(p: Props) {
   const deleted = !!m.deletedAt;
   const mentioned = m.mentions.map((id) => ({ id, name: p.mentionName(id) }));
   const canAct = !deleted && !!body;
+  // The toolbar normally shows only while the pointer is over the message. While its menu is
+  // open it must stay put: the menu is placed next to the ⋯ button, and a hidden button has no
+  // position, so the menu would jump to the corner of the screen.
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <div
@@ -160,7 +165,12 @@ export function MessageRow(p: Props) {
       </div>
 
       {canAct && (
-        <div className="absolute -top-3 right-3 hidden items-center gap-0.5 rounded-lg border border-border bg-popover p-0.5 shadow-sm group-focus-within:flex group-hover:flex max-md:flex max-md:static max-md:self-start max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+        <div
+          className={cn(
+            "absolute -top-3 right-3 items-center gap-0.5 rounded-lg border border-border bg-popover p-0.5 shadow-sm max-md:flex max-md:static max-md:self-start max-md:border-0 max-md:bg-transparent max-md:shadow-none",
+            menuOpen ? "flex" : "hidden group-focus-within:flex group-hover:flex",
+          )}
+        >
           <span className="flex max-md:hidden">
             {QUICK_REACTIONS.slice(0, 4).map((e) => (
               <button key={e} type="button" onClick={() => p.onReact(e)} aria-label={`React ${e}`} className="inline-flex size-7 items-center justify-center rounded-md text-sm hover:bg-accent">
@@ -171,7 +181,7 @@ export function MessageRow(p: Props) {
           <button type="button" onClick={p.onReply} aria-label="Reply" title="Reply" className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground max-md:hidden">
             <CornerUpLeft className="size-4" />
           </button>
-          <DropdownMenu>
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger aria-label="Message options" className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
               <MoreHorizontal className="size-4" />
             </DropdownMenuTrigger>

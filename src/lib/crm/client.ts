@@ -3,6 +3,7 @@
 // and its triggers keep "Last Updated", history and notifications.
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
+import { isHardware } from "@/lib/crm/options";
 
 type T = Database["public"]["Tables"];
 export type Values = Record<string, string | boolean | null | undefined>;
@@ -153,7 +154,7 @@ export function setActivityStatus(id: string, status: "Pending" | "Completed" | 
 export function saveDelivery(v: Values, id: string | null): Promise<Saved> {
   const account = s(v.account_id);
   if (!account) return Promise.resolve({ ok: false, error: "Pick the account." });
-  const hardware = (s(v.engagement_type) ?? "").startsWith("Hardware-Attached");
+  const hardware = isHardware(s(v.engagement_type));
   return upsert("crm_deliveries", id, {
     account_id: account,
     opportunity_id: s(v.opportunity_id),

@@ -690,7 +690,7 @@ export async function callTool(name: string, args: Args, ctx: ToolContext): Prom
           project_id: p.item.id,
           parent_id: parentId,
           title,
-          content: doc as unknown as Json,
+          content: doc as unknown as NonNullable<Json>,
           content_text: docText(doc).slice(0, MAX_NOTE_TEXT),
           position: keyBetween(last?.[0]?.position ?? null, null) ?? "a0",
           kind: ai ? "ai" : "personal",
@@ -721,7 +721,7 @@ export async function callTool(name: string, args: Args, ctx: ToolContext): Prom
       const { data: updated, error: upErr } = await supabase
         .from("notes")
         .update({
-          content: content as unknown as Json,
+          content: content as unknown as NonNullable<Json>,
           content_text: `${n.content_text}${n.content_text ? "\n" : ""}${docText(added)}`.slice(0, MAX_NOTE_TEXT),
         })
         .eq("id", n.id)

@@ -9,7 +9,7 @@
 
 The owner's own accounts, addresses and project refs are kept in `OWNER-NOTES.md` (owner only;
 left out of copies handed to anyone else). **Setting it up from scratch? Start with README.md.**
-Last updated: 30 November 2026 (the company CRM).
+Last updated: 1 December 2026 (CRM engagement types match Wedge Fit; message menu position).
 
 ---
 
@@ -189,7 +189,7 @@ projecthub/
 ├─ vitest.config.mts, tests/unit/*.test.ts   ← automated tests
 ├─ .github/workflows/checks.yml ← GitHub runs the checks on every push
 ├─ supabase/
-│  ├─ migrations/               ← the 26 database changes, applied in order
+│  ├─ migrations/               ← the 27 database changes, applied in order
 │  └─ tests/security-check.sql  ← paste into Supabase SQL Editor to test the rules
 └─ src/
    ├─ proxy.ts                  ← runs before every page: refreshes the login, sends logged-out people to /login
@@ -282,7 +282,7 @@ $b = New-Object byte[] 48; [System.Security.Cryptography.RandomNumberGenerator]:
 | Task | Command |
 |---|---|
 | Run locally (uses **dev** database) | `npm run dev` → http://localhost:3000 |
-| All automated checks | `npm run check` (types + lint + 231 tests) |
+| All automated checks | `npm run check` (types + lint + 233 tests) |
 | Tests only / re-run on save | `npm test` / `npm run test:watch` |
 | Apply database changes to the **linked** project | `npx supabase db push --remote` (**always `--remote`**) |
 | See which migrations are applied | `npx supabase migration list --remote` |
@@ -392,7 +392,7 @@ one version); Vitest needing `@types/node@22`.
 
 ## 9. Database
 
-26 migrations in `supabase/migrations/`, applied in order:
+27 migrations in `supabase/migrations/`, applied in order:
 
 1. `20261111220000_schema.sql`: tables, enums, triggers (new user → profile; role and projects from the invitation)
 2. `20261111220100_security.sql`: RLS on everything, 2FA rule, logged-out lockout, rate-limit function
@@ -460,6 +460,9 @@ one version); Vitest needing `@types/node@22`.
     triggers, contact erasure, `crm_dashboard`, `crm_report`, `crm_import`, `crm_remind_me`,
     `crm_similar_accounts`, `crm_project_customers`; notifications get `crm_type`, `crm_id`,
     `dedupe_key`; CRM users can message each other
+27. `20261205120000_engagement_matches_wedge_fit.sql`: a delivery's engagement type
+    (`crm_engagement`) now has the Wedge Fit options; existing deliveries converted, with the old
+    value added to their notes (triggers paused, so nothing looks updated or notifies anyone)
 
 **Tables**: `profiles`, `projects`, `project_members`, `notes`, `tasks`, `meetings`, `files`,
 `folders`, `invitations`, `activity_logs`, `project_views`, `app_settings`, `rate_limits`,
@@ -629,15 +632,15 @@ All built 6–13 November 2026 with Claude, step by step:
 19. Company CRM: accounts, contacts, pipeline board, activities, delivery, issues, reports,
     Excel tracker import, project/Messages/notification/Outlook links
 
-Now: 26 database changes, 231 automated tests, the database security check, and browser runs
+Now: 27 database changes, 233 automated tests, the database security check, and browser runs
 against the practice database: connector (38 steps), meeting recorder (56 + 4 retry), notes after
 switching tabs (23), permissions (29), project creators (16), live notes/download/expand (29),
 pictures/layout/right-click/double-click/hiding (40), Outlook calendar (46, against stand-ins for
 Microsoft; real Microsoft sign-in still needs trying on the live site), Tasks board (36),
 Messages and notifications with four people in separate browsers (72), project chats reaching
-everyone (9), newcomers reading the whole history (13), the CRM (65: access, import, accounts,
+everyone (9), newcomers reading the whole history (13), the CRM (72: access, import, accounts,
 duplicates, projects, activities, notifications, reminders, board by mouse and keyboard, lost/won,
-stale, Discuss, issues, reports, erasure, phones).
+stale, Discuss, the message menu's position, engagement types, issues, reports, erasure, phones).
 
 ---
 
@@ -780,6 +783,9 @@ for a minute, end it, and pick a project when asked.
   to-do's window, then removes `?task=` from the address.
 
 **Rules worth keeping**
+- A hover-only toolbar must stay shown while its menu is open (`message-row.tsx` keeps it open
+  with `menuOpen`): a menu is placed next to its button, and a hidden button has no position, so
+  the menu would jump to the top-left corner.
 - Never send plaintext message content, chat keys or private keys to the server or into logs; never
   make `user_keys` writable for anyone else or `key_backups` readable by anyone else.
 - Anything decrypted comes from another person's browser: `cleanBody()` accepts only the expected
@@ -816,6 +822,8 @@ Full guide for users: `docs/CRM.md`.
 - Access is `private.crm_user()` in every CRM policy (admin or `can_use_crm`, plus the 2FA rule).
   Never show CRM data from a page that doesn't call `requireCrm()`, and never use the secret key for it.
 - Dropdowns are Postgres enums with the tracker's exact labels; changing one is a migration.
+  Exception, on purpose: engagement type uses the Wedge Fit labels (`ENGAGEMENT_TYPES = WEDGE_FITS`
+  in `options.ts`; `OLD_ENGAGEMENT_TYPES` converts the tracker's older names on import).
 - History is written by the `crm_log` trigger only; contact deletion erases the contact from history.
 - Reminders are lazy (made when someone uses the app) and deduplicated by `dedupe_key`; there is no
   cron job, on purpose (free plans).

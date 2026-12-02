@@ -36,8 +36,15 @@ extra to pay.
 ## Rules it follows
 
 - **The tracker's dropdowns are kept exactly** (stages, sources, verticals, wedge fit, qualification,
-  close reasons, engagement types, delivery stages, distributors, severities, issue sources, statuses).
+  close reasons, delivery stages, distributors, severities, issue sources, statuses).
   They're database types, so nothing else can be saved.
+- **Engagement type uses the Wedge Fit options** (Core - Assess/Managed IT, Hardware-Bundled,
+  Stretch - SOC/Protect, Software Solution, Public Sector RFP), so a deal and its delivery are
+  described the same way. The hardware details (distributor, order, installer, warranty) show for
+  **Hardware-Bundled**. Changed on 1 Dec 2026 (migration 27): older records were converted
+  (Assess, Managed IT / Protect / D&R Retainer and Recover & Evolve → Core - Assess/Managed IT;
+  Hardware-Attached Lane A/B → Hardware-Bundled), with the old value written into their notes.
+  A workbook that still uses the old names imports the same way, with a warning on each row.
 - **Stale**: an open deal not updated for **14 days**, or a delivery (not Complete) not updated for
   **21 days**, gets a ⚠ Stale badge. Updating anything on the record clears it.
 - **Values**: a deal has a **one-off** value and a **recurring** value (per month, quarter or year)
